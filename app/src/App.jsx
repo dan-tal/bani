@@ -8,6 +8,7 @@ import Plan from "./Plan.jsx";
 import Control from "./Control.jsx";
 import Compara from "./Compara.jsx";
 import Buget from "./Buget.jsx";
+import { handleAuthExpired, waitForServer, watchResume } from "./session.js";
 
 // [id, cale, text desktop, text telefon, iconiță, în meniu]
 const TABS = [["ov", "/", "Acasă", "Acasă", "home", 1], ["pl", "/plan", "Plan 20 ani", "Plan", "target", 1], ["ct", "/control", "Control", "Control", "shield", 1],
@@ -30,13 +31,20 @@ export default function App() {
   // setările planului: pe server (aceleași pe telefon și calculator), cu copie locală
   const [P, setP] = useSynced("plan", "/api/plan", {});
 
-  // sesiunea Cloudflare Access a expirat: o reîncărcare a paginii duce la autentificare (o singură dată, ca să nu intre în buclă)
-  // sesiune Cloudflare expirată: doar la încărcarea datelor se reîncarcă pagina singură (o dată); la salvări nu, ca să nu-ți întrerupă editarea
-  useEffect(() => { const a = (e) => { if (e.detail?.method === "GET" && e.detail.url.startsWith("/api/data") && !sessionStorage.authReload) { sessionStorage.authReload = "1"; location.reload(); } else setDown("auth"); }, n = () => setDown("net"); addEventListener("api-auth", a); addEventListener("api-down", n); return () => { removeEventListener("api-auth", a); removeEventListener("api-down", n); }; }, []);
+  // sesiunea Cloudflare Access a expirat → reîncărcare automată (vezi session.js); cădere de rețea → reîncearcă singur
+  const loadData = () => fetch("/api/data").then((x) => x.json()).then((x) => { setDown(null); if (x && x.key !== undefined) setD(x); }).catch(() => {});
+  useEffect(() => {
+    const a = (e) => { setDown("auth"); handleAuthExpired(e.detail?.method); };
+    const n = () => { setDown((d) => d || "net"); waitForServer(() => { setDown(null); loadData(); }); };
+    const ok = () => setDown((d) => (d === "net" ? null : d));
+    addEventListener("api-auth", a); addEventListener("api-down", n); addEventListener("api-ok", ok);
+    const unwatch = watchResume(loadData);
+    return () => { removeEventListener("api-auth", a); removeEventListener("api-down", n); removeEventListener("api-ok", ok); unwatch(); };
+  }, []);
   useEffect(() => { const f = () => setRoute(readUrl()); addEventListener("popstate", f); return () => removeEventListener("popstate", f); }, []);
   const go = (t, s = null) => { history.pushState(null, "", TABS.find((x) => x[0] === t)[1] + (s ? `?simbol=${encodeURIComponent(s)}` : "")); setRoute({ tab: t, sel: s }); scrollTo(0, 0); };
 
-  useEffect(() => { fetch("/api/data").then((x) => x.json()).then((x) => { setDown(null); delete sessionStorage.authReload; if (x && x.key !== undefined) setD(x); }).catch(() => {}); }, []);
+  useEffect(() => { loadData(); }, []);
   // CSV nou: serverul îl salvează și face toate calculele o dată (durează câteva secunde, apoi paginile sunt instant)
   const upload = async (f) => {
     setUpErr(null); setBusy("Se calculează extrasul nou…");
@@ -77,7 +85,7 @@ export default function App() {
       real: Object.values(D.realized).reduce((a, b) => a + b, 0), div: D.dividends + D.tax, xirr: D.flows.length ? xirr(D.flows, equity, end) : null };
   }, [D, pos, live.at]);
 
-  const Down = () => down && <div className="note">⚠️ <span>{down === "auth" ? "Sesiunea Cloudflare a expirat, așa că serverul nu primește modificările. Ce ai scris rămâne păstrat pe acest dispozitiv și se salvează pe server după ce reîncarci pagina." : "Nu pot comunica cu serverul. Verifică conexiunea sau reîncarcă pagina."}</span><button className="btn" onClick={() => location.reload()}>Reîncarcă</button></div>;
+  const Down = () => down && <div className="note">⚠️ <span>{down === "auth" ? "Sesiunea Cloudflare a expirat. Ce ai scris rămâne păstrat pe acest dispozitiv; pagina se reîncarcă singură când termini de scris și apoi se salvează pe server." : "Nu pot comunica cu serverul (poate repornește după o actualizare). Reîncerc singur la câteva secunde."}</span><button className="btn" onClick={() => location.reload()}>Reîncarcă</button></div>;
   if (!D) return <main><Down /><Wait /></main>;
 
   const Upload = ({ cls = "btn", text }) => <label className={cls} title="Încarcă extras CSV"><Icon n="upload" />{text && <span className="t">{text}</span>}

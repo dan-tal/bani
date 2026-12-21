@@ -234,3 +234,25 @@ span.chip{cursor:default}
 .steps3>div{display:flex;flex-direction:column;align-items:center;gap:2px}
 .steps3 b{font-size:24px;font-variant-numeric:tabular-nums}.steps3 span{font-size:12px;color:var(--mu)}
 .fold .audit{margin-top:10px}
+
+/* ---------- Buget: început / sfârșit de lună ---------- */
+.mnav{display:inline-flex;align-items:center;gap:8px}.mname{font-size:17px;font-weight:700;min-width:150px;text-align:center}
+.mrows{display:grid;gap:6px;margin-top:14px}
+.mrow{display:grid;grid-template-columns:minmax(0,1.6fr) 1fr 1fr 1fr;gap:8px;align-items:center;padding:8px 10px;border-radius:12px;background:var(--card2);border:1px solid var(--bd)}
+.mrow input[type=number]{width:100%}
+.mrow>span:last-child{text-align:right;font-weight:600}
+.mrow.head{background:none;border:0;padding:0 10px;color:var(--mu);font-size:11px;text-transform:uppercase;letter-spacing:.05em}
+.mrow.head span:nth-child(2),.mrow.head span:nth-child(3){text-align:right}
+.mrow.tot{background:transparent;border-style:dashed;font-weight:700}.mrow.tot span:nth-child(2),.mrow.tot span:nth-child(3){text-align:right}
+.mname2{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}.mname2 b{overflow:hidden;text-overflow:ellipsis}
+.mname2 select{padding:2px 4px;border-radius:6px;font-size:12px}
+.mfoot{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-top:12px;font-size:13px}
+.accrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.accrow input:not([type]){flex:1;min-width:160px}
+@media(max-width:700px){
+ .mrow{grid-template-columns:1fr 1fr;gap:6px}
+ .mrow .mname2{grid-column:1/-1}
+ .mrow>span:last-child{grid-column:1/-1}
+ .mrow.head{display:none}
+ .mrow.tot{grid-template-columns:1fr 1fr}.mrow.tot span:first-child{grid-column:1/-1}
+ .mname{min-width:0;font-size:15px}
+}

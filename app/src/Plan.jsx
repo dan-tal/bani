@@ -16,8 +16,19 @@ export default function Plan({ D, pos, S, P, setP, go }) {
   const inf = useMemo(() => project({ ...o, real: false, rate: p.infl }), [S.equity, D.deposits, p.monthly, years, p.growth, p.infl]);
   const nom = useMemo(() => project({ ...o, real: false, rate: 7 }), [S.equity, D.deposits, p.monthly, years, p.growth]); // tabelul: mereu în euro nominali
   const end = { lo: sc.lo.at(-1).v, mid: sc.mid.at(-1).v, hi: sc.hi.at(-1).v, dep: sc.mid.at(-1).dep, inf: inf.at(-1).v };
+  // Planul e în EURO, deci inflația trebuie să fie tot „în euro”:
+  // - zona euro (~2%) dacă banii se vor cheltui în euro;
+  // - Moldova măsurată în euro = scumpirea în lei minus cât s-a scumpit euro față de leu (un euro cumpără mai mulți lei).
+  //   Inflația Moldovei „în lei” (ex. 11,5%) aplicată pe o avere în euro supraestimează mult pierderea.
   const mk = Object.keys(D.MD?.mom || {}).sort().slice(-12), md12 = mk.length === 12 ? +((mk.reduce((a, m) => (a * D.MD.mom[m]) / 100, 1) - 1) * 100).toFixed(1) : D.MD?.annual ? +(+D.MD.annual).toFixed(1) : null;
-  const presets = [["Zona euro", 2], ["Ținta BNM (Moldova)", 5], ...(md12 ? [["Moldova acum", md12]] : [])];
+  const fxp = D.MD?.fx || [], fxEnd = fxp.at(-1), fxStartDate = fxEnd ? `${+fxEnd[0].slice(0, 4) - 1}${fxEnd[0].slice(4)}` : null;
+  const fxStart = fxStartDate ? [...fxp].reverse().find(([d]) => d <= fxStartDate) : null;
+  const fx12 = fxEnd && fxStart && fxStart[1] ? fxEnd[1] / fxStart[1] - 1 : null; // cât s-a scumpit euro față de leu în ultimele 12 luni
+  const mdEur = md12 != null && fx12 != null ? +(((1 + md12 / 100) / (1 + fx12) - 1) * 100).toFixed(1) : null;
+  const presets = [["Zona euro", 2], ...(mdEur != null ? [["Moldova, în euro (12 luni)", mdEur]] : []), ["Ținta BNM (în lei)", 5], ...(md12 ? [["Moldova în lei (12 luni)", md12]] : [])];
+  const leiInfl = (md12 != null && +p.infl === md12) || +p.infl === 5;
+  const kEnd = Math.pow(1 + p.infl / 100, years); // cât valorează 1 € de azi peste `years` ani
+  const lastMonthly = p.monthly * Math.pow(1 + p.growth / 100, years - 1);
   const goalIn = SCEN.map(([k, n, r]) => [n, yearsTo(p.goal, { ...o, rate: r })]), need = needMonthly(p.goal, { ...o, rate: 7 });
   const M = monthPlan(pos, S.equity, core, p.monthly, p.target);
   const marks = [...new Set([1, 5, 10, 15, 20, 25, 30, 40, 50].filter((y) => y < years).concat(years))];
@@ -31,18 +42,21 @@ export default function Plan({ D, pos, S, P, setP, go }) {
         {!p.real && <div className="sub" style={{ marginTop: 4 }}>Doar ca să ții pasul cu inflația de {fm(p.infl, 1)}%/an îți trebuie <b>{fm(end.inf, 0)} €</b>; peste inflație: <b className={end.mid >= end.inf ? "pos" : "neg"}>{end.mid >= end.inf ? "+" : "−"}{fm(Math.abs(end.mid - end.inf), 0)} €</b>.</div>}
         <div className="mini" style={{ marginTop: 14 }}>
           <div><span className="lbl">Depui total</span><b>{km(end.dep)} €</b></div>
-          <div><span className="lbl">Randament</span><b className="pos">{km(end.mid - end.dep)} €</b></div>
-          <div><span className="lbl">Venit / lună</span><b>{fm((end.mid * 0.04) / 12, 0)} €</b></div>
+          <div><span className="lbl">Câștig din randament</span><b className="pos">{km(end.mid - end.dep)} €</b></div>
+          <div><span className="lbl">Venit / lună{p.real ? "" : " (azi)"}</span><b>{fm((end.mid * 0.04) / 12 / (p.real ? 1 : kEnd), 0)} €</b>
+            {!p.real && <span className="mu" style={{ fontSize: 11 }}>{fm((end.mid * 0.04) / 12, 0)} € în {Y0 + years}</span>}</div>
         </div>
       </div>
       <div className="ctl">
         <Num label="Depui pe lună" v={p.monthly} set={up("monthly")} step={50} suf="€" />
         <Num label="Ani" v={p.years} set={up("years")} min={1} max={50} />
-        <Num label="Creștere anuală" v={p.growth} set={up("growth")} step={0.5} suf="%" />
+        <Num label="Mărești depunerea anual cu" v={p.growth} set={up("growth")} step={0.5} suf="%" />
         <Num label="Nucleu (ETF) țintă" v={p.target} set={up("target")} step={5} max={100} suf="%" />
         <Num label="Inflație pe an" v={p.infl} set={up("infl")} step={0.5} suf="%" />
         <label className="chk" style={{ gridColumn: "auto", alignSelf: "end", marginBottom: 8 }}><input type="checkbox" checked={p.real} onChange={(e) => up("real")(e.target.checked)} />Arată în banii de azi</label>
         <div className="chips" style={{ gridColumn: "1/-1" }}>{presets.map(([n, v]) => <button key={n} className={"chip" + (+p.infl === v ? " on" : "")} style={{ "--c": "var(--s2)" }} onClick={() => up("infl")(v)}><i />{n} {fm(v, 1)}%</button>)}</div>
+        <p className="hint" style={{ gridColumn: "1/-1", margin: 0 }}>Depunerea crește de la {fm(p.monthly, 0)} € la ~{fm(lastMonthly, 0)} €/lună în {Y0 + years - 1}{p.growth > p.infl ? ` (mai repede decât inflația de ${fm(p.infl, 1)}%: presupui că venitul tău crește real în fiecare an)` : ""}.</p>
+        {leiInfl && <p className="hint warnc" style={{ gridColumn: "1/-1", margin: 0 }}>⚠️ {fm(p.infl, 1)}% e inflația în lei, dar planul e în euro. Când leul se depreciază, euro tău cumpără mai mulți lei, deci pentru o avere în euro inflația reală e mai mică{mdEur != null ? ` (Moldova în euro: ${fm(mdEur, 1)}%)` : ""}. Alege „Zona euro” sau „Moldova, în euro”.</p>}
       </div>
     </div>
 
@@ -77,6 +91,7 @@ export default function Plan({ D, pos, S, P, setP, go }) {
 
     <div className="card"><h2><span>Ținta ta</span></h2>
       <div className="ctl one"><Num label={`Vreau să ajung la${p.real ? " (în banii de azi)" : ""}`} v={p.goal} set={up("goal")} step={10000} suf="€" /></div>
+      {!p.real && <p className="hint">Suma e în euro din anul în care o atingi. {fm(p.goal, 0)} € în {Y0 + years} cumpără cât ~{fm(p.goal / kEnd, 0)} € azi (inflație {fm(p.infl, 1)}%/an). Bifează „Arată în banii de azi” ca ținta să fie în puterea de cumpărare de acum.</p>}
       <div className="brk">
         {goalIn.map(([n, y]) => <div key={n}><span>{n}</span><b>{y == null ? "peste 60 de ani" : `în ~${y < 10 ? fm(y, 1) + " ani" : ani(y)} (${Y0 + Math.ceil(y)})`}</b></div>)}
         <div><span>Ca s-o atingi în {ani(years)} (scenariul de bază)</span><b>{need == null ? "–" : need === 0 ? "o atingi fără depuneri noi" : `${fm(Math.ceil(need / 10) * 10, 0)} €/lună`}</b></div>

@@ -154,15 +154,21 @@ app.post("/api/upload", express.raw({ type: "*/*", limit: "10mb" }), async (req,
   res.json(await rebuild(a, key, true)); // un CSV nou are prioritate față de o actualizare în curs
 });
 
+// verificare ușoară a sesiunii Cloudflare Access din aplicație (când revii în tab / în aplicația de pe telefon)
+app.get("/api/ping", (_, res) => res.json({ ok: true }));
+// verificare de sănătate (Docker HEALTHCHECK); /healthz nu e sub /api
+app.get("/healthz", (_, res) => res.set("Cache-Control", "no-store").json({ ok: true }));
+
 app.get("/api/rate", async (_, res) => {
   try { res.json(await cached("rate", 5 * 60000, async () => ({ mdl: (await yq("EURMDL=X")).price }))); } catch { res.status(502).json({ error: "indisponibil" }); }
 });
-// curs mediu EUR/MDL pe fiecare lună
+// curs mediu EUR/valută pe fiecare lună (implicit MDL); ?ccy=USD|RON|GBP|CHF|UAH pentru conturile în altă valută
+const RATE_CCY = new Set(["MDL", "USD", "RON", "GBP", "CHF", "UAH"]);
 app.get("/api/rate-months", async (req, res) => {
-  const from = fromParam(req.query.from);
+  const from = fromParam(req.query.from), ccy = RATE_CCY.has(req.query.ccy) ? req.query.ccy : "MDL";
   try {
-    res.json(await cached("rm" + from, 3600000, async () => {
-      const acc = {}; for (const [d, p] of (await yh("EURMDL=X", ...range(from))).pts) (acc[d.slice(0, 7)] ||= []).push(p);
+    res.json(await cached("rm" + ccy + from, 3600000, async () => {
+      const acc = {}; for (const [d, p] of (await yh(`EUR${ccy}=X`, ...range(from))).pts) (acc[d.slice(0, 7)] ||= []).push(p);
       return Object.fromEntries(Object.entries(acc).map(([m, v]) => [m, +(v.reduce((a, b) => a + b, 0) / v.length).toFixed(4)]));
     }));
   } catch { res.status(502).json({ error: "indisponibil" }); }
@@ -187,7 +193,7 @@ app.use("/assets", express.static(path.join(DIST, "assets"), { maxAge: "1y", imm
 app.use(express.static(DIST, { setHeaders: (res) => res.set("Cache-Control", "no-cache") }));
 // rute SPA (/luni, /plan, ...) -> index.html
 app.use((req, res, next) => (req.method === "GET" && !req.path.startsWith("/api") ? res.sendFile(path.join(DIST, "index.html")) : next()));
-app.listen(PORT, HOST, (err) => {
+const server = app.listen(PORT, HOST, (err) => {
   if (err) { console.error(err.message); process.exit(1); } // Express 5 cheamă callback-ul și la eroare (port ocupat)
   const ip = Object.values(os.networkInterfaces()).flat().find((i) => i.family === "IPv4" && !i.internal)?.address || "127.0.0.1";
   console.log(`Deschide http://${ip}:${PORT}  (local: http://127.0.0.1:${PORT})`);
@@ -195,3 +201,9 @@ app.listen(PORT, HOST, (err) => {
   const { f, key } = current();
   if (!snap || snap.key !== key || !fresh(snap)) rebuild(snap && snap.key === key ? snap : analyze(f ? decode(fs.readFileSync(f.p)) : ""), key).catch(() => {});
 });
+
+// oprire curată la `docker stop` / repornirea făcută de Watchtower: Node e PID 1 în container și fără handler ignoră SIGTERM,
+// așa că Docker așteaptă 10 s și îl omoară forțat; în tot timpul ăsta site-ul dă eroare (502 de la Traefik/Cloudflare)
+const shutdown = (sig) => { console.log(`${sig}: opresc serverul`); server.close(() => process.exit(0)); setTimeout(() => process.exit(0), 3000).unref(); };
+process.on("SIGTERM", () => shutdown("SIGTERM"));
+process.on("SIGINT", () => shutdown("SIGINT"));

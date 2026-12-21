@@ -20,4 +20,7 @@ COPY --from=build /app/dist ./dist
 RUN mkdir -p /data && chown node:node /data
 USER node
 EXPOSE 8765
+# Docker (și Watchtower) știu când serverul chiar răspunde, nu doar că a pornit containerul
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+  CMD wget -qO- http://127.0.0.1:8765/healthz >/dev/null || exit 1
 CMD ["node", "server.js", "8765", "0.0.0.0"]
