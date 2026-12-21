@@ -253,20 +253,20 @@ span.chip{cursor:default}
 /* ---------- Buget: început / sfârșit de lună ---------- */
 .mnav{display:inline-flex;align-items:center;gap:8px}.mname{font-size:17px;font-weight:700;min-width:150px;text-align:center}
 .mrows{display:grid;gap:6px;margin-top:14px}
-.mrow{display:grid;grid-template-columns:minmax(0,1.6fr) 1fr 1fr 1fr;gap:8px;align-items:center;padding:8px 10px;border-radius:12px;background:var(--card2);border:1px solid var(--bd)}
+.mrow{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(130px,1fr) minmax(90px,.8fr);gap:8px;align-items:center;padding:8px 10px;border-radius:12px;background:var(--card2);border:1px solid var(--bd)}
 .mrow input[type=number]{width:100%}
 .mrow>span:last-child{text-align:right;font-weight:600}
 .mrow.head{background:none;border:0;padding:0 10px;color:var(--mu);font-size:11px;text-transform:uppercase;letter-spacing:.05em}
 .mrow.head span:nth-child(2),.mrow.head span:nth-child(3){text-align:right}
+.mname2 small{flex-basis:100%;font-size:12px}
 .mrow.tot{background:transparent;border-style:dashed;font-weight:700}.mrow.tot span:nth-child(2),.mrow.tot span:nth-child(3){text-align:right}
 .mname2{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}.mname2 b{overflow:hidden;text-overflow:ellipsis}
 .mname2 select{padding:2px 4px;border-radius:6px;font-size:12px}
 .mfoot{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-top:12px;font-size:13px}
 .accrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.accrow input:not([type]){flex:1;min-width:160px}
 @media(max-width:700px){
- .mrow{grid-template-columns:1fr 1fr;gap:6px}
+ .mrow{grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;padding:10px 12px}
  .mrow .mname2{grid-column:1/-1}
- .mrow>span:last-child{grid-column:1/-1}
  .mrow.head{display:none}
  .mrow.tot{grid-template-columns:1fr 1fr}.mrow.tot span:first-child{grid-column:1/-1}
  .mname{min-width:0;font-size:15px}
@@ -288,3 +288,14 @@ span.chip{cursor:default}
  background:var(--glass-btn);box-shadow:inset 0 1px 0 var(--glass-hl);backdrop-filter:blur(12px) saturate(180%);-webkit-backdrop-filter:blur(12px) saturate(180%)}
 .top .iconbtn:hover{color:var(--tx)}.top .iconbtn:active{transform:scale(.94)}.top .iconbtn:disabled{opacity:.5}
 @media(max-width:1180px){.top .iconbtn{padding:0;min-height:0}}
+
+/* salvare: bară mică plutitoare cu „Anulează” */
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(24px + env(safe-area-inset-bottom));z-index:20;display:flex;align-items:center;gap:10px;
+ max-width:min(520px,calc(100vw - 24px));padding:10px 10px 10px 16px;border-radius:999px;font-size:14px;color:var(--tx);border:1px solid var(--glass-bd);
+ background:color-mix(in srgb,var(--bg2) 72%,transparent);backdrop-filter:blur(24px) saturate(180%);-webkit-backdrop-filter:blur(24px) saturate(180%);
+ box-shadow:0 10px 30px rgba(0,0,0,.25),inset 0 1px 0 var(--glass-hl);animation:tin .2s ease-out}
+.toast button{border:0;border-radius:999px;background:var(--ac);color:#fff;font:inherit;font-weight:600;padding:8px 14px;min-height:36px;cursor:pointer;flex:none}
+.tdot{width:8px;height:8px;border-radius:50%;flex:none;background:var(--gr)}
+.toast.saving .tdot{background:var(--am)}.toast.local{border-radius:18px}.toast.local .tdot{background:var(--am)}
+@keyframes tin{from{opacity:0;transform:translate(-50%,8px)}}
+@media(max-width:700px){.toast{bottom:calc(84px + env(safe-area-inset-bottom));font-size:13px}}

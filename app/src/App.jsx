@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { xirr } from "./calc.js";
-import { Icon, dlabel, useSynced } from "./ui.jsx";
+import { Icon, dlabel, useSynced, SaveToast } from "./ui.jsx";
 import Prezentare from "./Prezentare.jsx";
 import Luni from "./Luni.jsx";
 import Tranzactii from "./Tranzactii.jsx";
@@ -120,5 +120,6 @@ export default function App() {
         {tab === "ad" && <Administrare D={D} Upload={Upload} />}
         {tab === "tr" && <Tranzactii D={D} sel={sel} go={go} />}
       {ver && <footer className="ver">Versiunea {ver}</footer>}
-    </main></>);
+    </main>
+    <SaveToast /></>);
 }

@@ -90,19 +90,60 @@ export const ani = (n) => { const k = Math.round(n); return k === 1 ? "1 an" : k
 // Stare salvată pe server, cu copie locală. O modificare rămâne marcată „nesalvată” (cheie + "Dirty") până confirmă serverul:
 // la deschidere are prioritate față de ce e pe server și se retrimite (de ex. după ce expiră sesiunea Cloudflare Access).
 const lsGet = (k) => { try { return JSON.parse(localStorage[k] || "null"); } catch { return null; } };
+// Date salvate pe server, cu copie locală. Anunță aplicația ce se întâmplă cu salvarea (evenimentul „save-state”):
+// saving = se trimite, saved = e pe server, local = e doar pe acest dispozitiv și se trimite când revine conexiunea.
+// Anulează: modificările făcute una după alta (de ex. tastarea unei sume) formează un singur pas de anulat.
+const announce = (d) => dispatchEvent(new CustomEvent("save-state", { detail: d }));
 export function useSynced(key, url, def) {
   const [v, setV] = useState(() => lsGet(key) ?? def), [err, setErr] = useState(false), timer = useRef();
+  const cur = useRef(v), hist = useRef([]), lastAt = useRef(0);
+  cur.current = v;
   const dirty = key + "Dirty";
   const push = (val) => fetch(url, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(val) })
-    .then((r) => { if (r.ok) delete localStorage[dirty]; }).catch(() => {});
+    .then((r) => { if (r.ok) { delete localStorage[dirty]; announce({ key, st: "saved", undo: hist.current.length > 0 }); } else announce({ key, st: "local", undo: hist.current.length > 0 }); })
+    .catch(() => announce({ key, st: "local", undo: hist.current.length > 0 }));
   useEffect(() => {
     fetch(url).then((r) => r.json()).then((x) => {
       if (localStorage[dirty]) push(lsGet(key));
       else if (x && Object.keys(x).length) { setV(x); localStorage[key] = JSON.stringify(x); }
     }).catch(() => setErr(true));
     const retry = () => { if (localStorage[dirty]) { const val = lsGet(key); if (val) push(val); } };
-    addEventListener("api-ok", retry); return () => removeEventListener("api-ok", retry);
+    const undo = (e) => {
+      if (e.detail?.key !== key || !hist.current.length) return;
+      const prev = hist.current.pop(); lastAt.current = 0; write(prev, true);
+    };
+    addEventListener("api-ok", retry); addEventListener("save-undo", undo);
+    return () => { removeEventListener("api-ok", retry); removeEventListener("save-undo", undo); };
   }, []);
-  const set = (nv) => { setV(nv); localStorage[key] = JSON.stringify(nv); localStorage[dirty] = "1"; clearTimeout(timer.current); timer.current = setTimeout(() => push(nv), 600); };
+  const write = (nv, undone) => {
+    setV(nv); cur.current = nv; localStorage[key] = JSON.stringify(nv); localStorage[dirty] = "1";
+    announce({ key, st: "saving", undo: hist.current.length > 0, undone });
+    clearTimeout(timer.current); timer.current = setTimeout(() => push(nv), 600);
+  };
+  const set = (nv) => {
+    const now = Date.now();
+    if (now - lastAt.current > 1500) { hist.current.push(cur.current); if (hist.current.length > 30) hist.current.shift(); }
+    lastAt.current = now; write(nv);
+  };
   return [v, set, err && v == null];
+}
+
+// Bara mică de jos care arată când se salvează și oferă „Anulează” pentru ultima modificare
+const WHAT = { budget: "Bugetul", plan: "Setările" };
+export function SaveToast() {
+  const [t, setT] = useState(null), hide = useRef();
+  useEffect(() => {
+    const f = (e) => {
+      const d = e.detail; clearTimeout(hide.current); setT({ ...d, at: Date.now() });
+      if (d.st === "saved") hide.current = setTimeout(() => setT(null), d.undo ? 6000 : 2500);
+    };
+    addEventListener("save-state", f); return () => removeEventListener("save-state", f);
+  }, []);
+  if (!t) return null;
+  const txt = t.st === "saving" ? "Se salvează…" : t.st === "saved" ? (t.undone ? "Am anulat ultima modificare" : `${WHAT[t.key] || "Modificarea"} salvat${t.key === "plan" ? "e" : ""} pe server`)
+    : "Salvat pe acest dispozitiv. Se trimite la server când revine conexiunea.";
+  return <div className={"toast " + t.st} role="status" aria-live="polite">
+    <span className="tdot" />{txt}
+    {t.undo && <button onClick={() => dispatchEvent(new CustomEvent("save-undo", { detail: { key: t.key } }))}>Anulează</button>}
+  </div>;
 }

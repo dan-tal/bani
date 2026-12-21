@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useSynced } from "./ui.jsx";
-import { normalize, makeConv, monthTotals, prevKey, nextKey, thisMonth } from "./budget.js";
+import { normalize, makeConv, monthTotals, startOf, prevKey, nextKey, thisMonth } from "./budget.js";
 
 const fm = (n, d = 0) => (n < 0 ? "−" : "") + Math.abs(n).toLocaleString("ro-RO", { minimumFractionDigits: d, maximumFractionDigits: d });
 const sg = (n, d = 0) => (n > 0 ? "+" : "") + fm(n, d);
@@ -62,32 +62,20 @@ export default function Buget({ D, go }) {
   const conv = makeConv(rate);
   const inv = (k) => { const d = (D?.monthly || []).find((m) => m.month === k)?.deposits || 0; return d ? conv(d, "EUR", k, view) : 0; };
 
-  const accById = Object.fromEntries(B.accounts.map((a) => [a.id, a]));
   const row = B.months[mk] || {};
-  // în lună apar conturile active + cele arhivate care au valori în luna respectivă
-  const visible = B.accounts.filter((a) => !a.archived || row[a.id]);
+  // în lună apar conturile active + cele arhivate care au sold scris în luna respectivă
+  const visible = B.accounts.filter((a) => !a.archived || has(row[a.id]?.e));
   const entryCur = (a) => row[a.id]?.c || a.cur;
-
-  const setEntry = (id, patch) => {
-    const cur = B.months[mk]?.[id] || {};
-    const next = { ...cur, ...patch, c: patch.c || cur.c || accById[id].cur };
-    save({ ...B, months: { ...B.months, [mk]: { ...B.months[mk], [id]: next } } });
-  };
-  // început de lună = sfârșitul lunii trecute (doar unde e gol)
-  const prev = B.months[prevKey(mk)] || {};
-  const canCopy = visible.some((a) => has(prev[a.id]?.e) && !has(row[a.id]?.s));
-  const copyPrev = () => {
-    const m = { ...row };
-    for (const a of visible) if (has(prev[a.id]?.e) && !has(m[a.id]?.s)) m[a.id] = { ...m[a.id], s: prev[a.id].e, c: m[a.id]?.c || prev[a.id].c || a.cur };
-    save({ ...B, months: { ...B.months, [mk]: m } });
+  const setEnd = (a, val) => {
+    const cur = row[a.id] || {};
+    save({ ...B, months: { ...B.months, [mk]: { ...row, [a.id]: { ...cur, e: val, c: cur.c || a.cur } } } });
   };
 
   const T = monthTotals(B, mk, view, conv);
   const other = view === "EUR" ? "MDL" : "EUR", T2 = monthTotals(B, mk, other, conv);
   const investit = inv(mk);
-  const dif = T.s != null && T.e != null ? T.e - T.s : null;
-
-  const hist = keys.map((k) => { const t = monthTotals(B, k, view, conv); return { k, ...t, i: inv(k), d: t.s != null && t.e != null ? t.e - t.s : null }; }).reverse();
+  const hist = keys.map((k) => ({ k, ...monthTotals(B, k, view, conv), i: inv(k) })).filter((r) => r.eP != null || r.s != null || r.i).reverse();
+  const S = SYM[view];
 
   return (<>
     <div className="card">
@@ -97,46 +85,48 @@ export default function Buget({ D, go }) {
           <span className="mname">{ml(mk)}</span>
           <button className="ghost" onClick={() => setMk(nextKey(mk))} aria-label="Luna următoare">›</button>
         </span>
-        <span className="tabs">{["EUR", "MDL"].map((v) => <button key={v} className={view === v ? "on" : ""} onClick={() => save({ ...B, view: v })}>Totaluri în {v === "EUR" ? "€" : "lei"}</button>)}</span>
+        <span className="tabs">{["EUR", "MDL"].map((v) => <button key={v} className={view === v ? "on" : ""} onClick={() => save({ ...B, view: v })}>{v === "EUR" ? "€" : "lei"}</button>)}</span>
       </h2>
-      <p className="hint">Scrie pentru fiecare cont cât ai avut la <b>începutul lunii</b> (venitul inclus) și cât a rămas la <b>sfârșit</b>, în valuta contului. Se salvează singur. Conturile le adaugi și le schimbi în <a className="lnk" onClick={() => go?.("ad")}>Administrare</a>.</p>
+      <p className="hint">La sfârșitul lunii scrii pentru fiecare cont <b>cât a rămas</b>, în valuta lui. Începutul lunii îl iau singur din soldul lunii trecute, iar diferența îți arată cât a crescut sau a scăzut. Se salvează singur, și poți anula jos. Conturile le schimbi în <a className="lnk" onClick={() => go?.("ad")}>Administrare</a>.</p>
 
       <div className="kpis">
-        <div className="kpi"><span className="mu">Început de lună</span><b>{money(T.s, view)}</b><span className="mu">{money(T2.s, other)}</span></div>
-        <div className="kpi"><span className="mu">Sfârșit de lună</span><b>{T.e != null ? money(T.e, view) : T.incomplet ? "incomplet" : "–"}</b><span className="mu">{T.e != null ? money(T2.e, other) : T.incomplet ? "lipsește sfârșitul la un cont" : "nescris încă"}</span></div>
-        <div className="kpi"><span className="mu">Diferență în lună</span><b className={dif == null ? "" : dif >= 0 ? "pos" : "neg"}>{dif == null ? "–" : `${sg(dif)} ${SYM[view]}`}</b><span className="mu">sfârșit − început</span></div>
-        <div className="kpi"><span className="mu">Investit în IBKR</span><b>{investit ? money(investit, view) : "–"}</b><span className="mu">{dif != null && investit ? `cheltuit fără investiții: ${money(Math.max(0, -dif - investit), view)}` : "depuneri din extras"}</span></div>
+        <div className="kpi main"><span className="mu">Am la sfârșitul lunii</span><b>{T.e != null ? money(T.e, view) : T.eP != null ? money(T.eP, view) + "…" : "–"}</b>
+          <span className="mu">{T.e != null ? money(T2.e, other) : T.lipsa.length ? `lipsește: ${T.lipsa.join(", ")}` : "nescris încă"}</span></div>
+        <div className="kpi"><span className="mu">Față de sfârșitul lunii trecute</span><b className={T.d == null ? "" : T.d >= 0 ? "pos" : "neg"}>{T.d == null ? "–" : `${sg(T.d)} ${S}`}</b>
+          <span className="mu">{T.s != null ? `la început: ${money(T.s, view)}` : "nu am luna trecută"}</span></div>
+        <div className="kpi"><span className="mu">Pus în IBKR luna asta</span><b>{investit ? money(investit, view) : "–"}</b>
+          <span className="mu">{T.d != null && investit ? `fără IBKR, conturile s-ar fi schimbat cu ${sg(T.d + investit)} ${S}` : "depuneri din extras"}</span></div>
       </div>
       {T.faraCurs.length > 0 && <p className="hint" style={{ marginTop: 8 }}>⚠️ Lipsește cursul pentru {T.faraCurs.join(", ")}; acele sume nu sunt în total.</p>}
 
       <div className="mrows">
-        <div className="mrow head"><span>Cont</span><span>Început</span><span>Sfârșit</span><span>Diferență</span></div>
+        <div className="mrow head"><span>Cont</span><span>Cât a rămas</span><span>Schimbare</span></div>
         {visible.map((a) => {
-          const v = row[a.id] || {}, c = entryCur(a), d = has(v.s) && has(v.e) ? +v.e - +v.s : null;
+          const v = row[a.id] || {}, c = entryCur(a), st = startOf(B, mk, a.id);
+          const stC = st ? (st.c === c ? st.v : conv(st.v, st.c, mk, c)) : null;
+          const d = stC != null && has(v.e) ? +v.e - stC : null;
           return <div className="mrow" key={a.id}>
             <span className="mname2"><b>{a.name}</b><span className="badge core">{c}</span>
-              {c !== a.cur && <span className="mu" style={{ fontSize: 11 }}> (luna asta e scrisă în {c}; contul e acum în {a.cur})</span>}
-            </span>
-            <input type="number" inputMode="decimal" value={v.s ?? ""} placeholder={has(prev[a.id]?.e) ? String(prev[a.id].e) : ""} onChange={(e) => setEntry(a.id, { s: e.target.value })} aria-label={`${a.name} început`} />
-            <input type="number" inputMode="decimal" value={v.e ?? ""} onChange={(e) => setEntry(a.id, { e: e.target.value })} aria-label={`${a.name} sfârșit`} />
+              <small className="mu">{stC != null ? `la început ${fm(stC)} ${SYM[c] || c}` : "prima lună"}</small></span>
+            <span className="inp"><input type="number" inputMode="decimal" enterKeyHint="next" value={v.e ?? ""} placeholder={stC != null ? fm(stC).replace(/\./g, "") : "0"} onChange={(e) => setEnd(a, e.target.value)} aria-label={`${a.name}: cât a rămas la sfârșitul lunii`} /><i>{SYM[c] || c}</i></span>
             <span className={d == null ? "mu" : d >= 0 ? "pos" : "neg"}>{d == null ? "–" : `${sg(d)} ${SYM[c] || c}`}</span>
           </div>;
         })}
-        <div className="mrow tot"><span><b>Total</b></span><span>{money(T.s, view)}</span><span>{T.e != null ? money(T.e, view) : T.incomplet ? "incomplet" : "–"}</span><span className={dif == null ? "mu" : dif >= 0 ? "pos" : "neg"}>{dif == null ? "–" : `${sg(dif)} ${SYM[view]}`}</span></div>
+        {!visible.length && <p className="hint">Nu ai conturi încă. Adaugă-le în <a className="lnk" onClick={() => go?.("ad")}>Administrare</a>.</p>}
+        <div className="mrow tot"><span><b>Total</b></span><span>{T.e != null ? money(T.e, view) : "–"}</span><span className={T.d == null ? "mu" : T.d >= 0 ? "pos" : "neg"}>{T.d == null ? "–" : `${sg(T.d)} ${S}`}</span></div>
       </div>
 
       <div className="mfoot">
-        {canCopy && <button className="ghost" onClick={copyPrev}>Început = sfârșitul lunii trecute</button>}
-        <label className="mu">Curs € → lei în {mls(mk)}: <input type="number" step="0.01" value={B.rates?.[mk] ?? ""} placeholder={(rate("MDL", mk) || 0).toFixed(2)} onChange={(e) => save({ ...B, rates: { ...B.rates, [mk]: e.target.value } })} style={{ width: 90 }} /></label>
+        <label className="mu">Curs € → lei în {mls(mk)}: <input type="number" inputMode="decimal" step="0.01" value={B.rates?.[mk] ?? ""} placeholder={(rate("MDL", mk) || 0).toFixed(2)} onChange={(e) => save({ ...B, rates: { ...B.rates, [mk]: e.target.value } })} style={{ width: 96 }} /></label>
         {used.filter((c) => c !== "MDL").map((c) => <span key={c} className="mu">1 € = {rate(c, mk) ? fm(rate(c, mk), 3) : "?"} {c}</span>)}
       </div>
     </div>
 
     <div className="card"><h2><span>Pe luni</span></h2>
-      <p className="hint">Totaluri în {view === "EUR" ? "euro" : "lei"}, fiecare lună cu cursul ei. Atinge o lună ca s-o deschizi.</p>
-      <div className="tw"><table className="nosticky"><thead><tr><th>Luna</th><th>Început</th><th>Sfârșit</th><th>Diferență</th><th className="hm">Investit</th></tr></thead>
+      <p className="hint">Totaluri în {view === "EUR" ? "euro" : "lei"}, fiecare lună cu cursul ei. „Schimbare” = față de sfârșitul lunii dinainte. Atinge o lună ca s-o deschizi.</p>
+      <div className="tw"><table className="nosticky"><thead><tr><th>Luna</th><th>Sold final</th><th>Schimbare</th><th className="hm">În IBKR</th></tr></thead>
         <tbody>{hist.map((r) => <tr key={r.k} className={"clk" + (r.k === mk ? " sel" : "")} onClick={() => { setMk(r.k); scrollTo(0, 0); }}>
-          <td><b>{mls(r.k)}</b></td><td>{r.s != null ? fm(r.s) : "–"}</td><td>{r.e != null ? fm(r.e) : r.incomplet ? <span className="mu">incomplet</span> : "–"}</td>
+          <td><b>{mls(r.k)}</b></td><td>{r.e != null ? fm(r.e) : r.incomplet ? <span className="mu">incomplet</span> : "–"}</td>
           <td className={r.d == null ? "" : r.d >= 0 ? "pos" : "neg"}>{r.d == null ? "–" : sg(r.d)}</td><td className="hm">{r.i ? fm(r.i) : "–"}</td></tr>)}</tbody></table></div>
     </div>
   </>);
