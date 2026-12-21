@@ -32,7 +32,7 @@ main{max-width:1200px;margin:auto;padding:24px;display:grid;gap:16px}
 main>*{min-width:0}
 .card{background:var(--card);border:1px solid var(--bd);border-radius:18px;padding:18px 20px;box-shadow:var(--sh)}
 .hero{display:grid;grid-template-columns:1.3fr 1fr;gap:20px;position:relative;overflow:hidden}
-.lbl{color:var(--mu);font-size:12px;font-weight:500;text-transform:uppercase;letter-spacing:.06em}
+.lbl{color:var(--mu);font-size:13px;font-weight:600}
 .big{font-size:44px;font-weight:700;letter-spacing:-.03em;margin:4px 0 10px;line-height:1.1}
 .pill{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:999px;font-weight:600;font-size:14px}
 .pill.pos{background:color-mix(in srgb,var(--gr) 16%,transparent)}.pill.neg{background:color-mix(in srgb,var(--rd) 16%,transparent)}
@@ -53,7 +53,7 @@ h2{font-size:15px;margin:0 0 4px;font-weight:600;letter-spacing:-.01em;display:f
 /* ---------- tabele ---------- */
 .tw{overflow:auto;max-height:520px;border-radius:12px;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
 table{width:100%;border-collapse:collapse}th,td{padding:10px 12px;text-align:right;white-space:nowrap}
-th{position:sticky;top:0;background:var(--card);color:var(--mu);font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;cursor:pointer;-webkit-user-select:none;user-select:none;border-bottom:1px solid var(--bd)}
+th{position:sticky;top:0;background:var(--card);color:var(--mu);font-size:12px;font-weight:600;cursor:pointer;-webkit-user-select:none;user-select:none;border-bottom:1px solid var(--bd)}
 td{border-bottom:1px solid color-mix(in srgb,var(--bd) 60%,transparent)}th:first-child,td:first-child{text-align:left}
 tbody tr:hover td{background:var(--card2)}tr.sel td{background:color-mix(in srgb,var(--ac) 16%,transparent)}tbody tr.clk{cursor:pointer}
 tfoot td{font-weight:700;border-top:1px solid var(--bd);position:sticky;bottom:0;background:var(--card)}
@@ -146,8 +146,8 @@ span.chip{cursor:default}
 .cmp td:first-child{white-space:normal}
 @media(max-width:700px){
  th{font-size:10px;letter-spacing:.02em}
- .kpi:not(.main){grid-column:1/-1;display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 10px}
- .kpi:not(.main) .vsl{grid-column:1/-1;flex-direction:row;justify-content:space-between;flex-wrap:wrap;gap:2px 12px;font-size:13px}
+ .kpi:not(.main):has(.vsl){grid-column:1/-1;display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 10px}
+ .kpi:not(.main):has(.vsl) .vsl{grid-column:1/-1;flex-direction:row;justify-content:space-between;flex-wrap:wrap;gap:2px 12px;font-size:13px}
  .cmp th,.cmp td{padding:9px 4px;font-size:12px}.cmp td:first-child,.cmp th:first-child{min-width:86px;padding-left:2px}
 }
 
@@ -256,7 +256,7 @@ span.chip{cursor:default}
 .mrow{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(130px,1fr) minmax(90px,.8fr);gap:8px;align-items:center;padding:8px 10px;border-radius:12px;background:var(--card2);border:1px solid var(--bd)}
 .mrow input[type=number]{width:100%}
 .mrow>span:nth-child(3){text-align:right;font-weight:600}
-.mrow.head{background:none;border:0;padding:0 10px;color:var(--mu);font-size:11px;text-transform:uppercase;letter-spacing:.05em}
+.mrow.head{background:none;border:0;padding:0 10px;color:var(--mu);font-size:12px;font-weight:600}
 .mrow.head span:nth-child(2),.mrow.head span:nth-child(3){text-align:right}
 .mname2 small{flex-basis:100%;font-size:12px}
 .mrow.tot{background:transparent;border-style:dashed;font-weight:700}.mrow.tot span:nth-child(2),.mrow.tot span:nth-child(3){text-align:right}
@@ -306,3 +306,26 @@ span.chip{cursor:default}
 .mextra{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:10px 20px;padding-top:8px;border-top:1px dashed var(--bd)}
 .mextra label{display:grid;gap:4px;font-size:12px;color:var(--mu);min-width:200px;flex:1}
 .mextra .inp input{width:100%}
+
+/* ---------- un singur stil pe toate paginile ---------- */
+/* etichete mici: aceeași mărime și culoare peste tot (fără majuscule) */
+.hint,.sub,.prop .small,.calc,.ai p.when,.kpi .mu,.next .mu{font-size:13px}
+.hint{line-height:1.45}
+/* casetele cu cifre (Acasă, Plan, Buget, Repere) arată la fel */
+.mini{grid-template-columns:repeat(auto-fit,minmax(120px,1fr))}
+.mini div,.kpi{background:var(--card2);border:1px solid var(--bd);border-radius:14px;padding:12px 14px;font-size:13px;color:var(--mu)}
+.mini b,.kpi b{display:block;color:var(--tx);font-size:22px;font-weight:700;letter-spacing:-.02em;margin-top:2px}
+.kpi b.pos,.mini b.pos,.mini b .pos{color:var(--gr)}.kpi b.neg{color:var(--rd)}
+/* câmpuri și butoane: aceeași înălțime și colțuri */
+input:not([type=checkbox]):not([type=range]):not([type=radio]),select{min-height:38px;border-radius:10px;padding:6px 10px}
+.ghost{font-size:13px;min-height:32px;border-radius:10px}
+.tabs button{min-height:32px}
+/* rândul ales din tabel: aceeași culoare și pe prima coloană (care rămâne fixă pe telefon) */
+tr.sel td,tr.sel td:first-child{background:color-mix(in srgb,var(--ac) 14%,var(--card))!important}
+@media(max-width:700px){
+ .kpis{grid-template-columns:1fr 1fr}
+ .mini b,.kpi b{font-size:19px}
+ input:not([type=checkbox]):not([type=range]):not([type=radio]),select{min-height:44px}
+ th{white-space:normal;vertical-align:bottom;line-height:1.2}
+ .hint{font-size:13px}
+}
