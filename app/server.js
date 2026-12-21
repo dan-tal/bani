@@ -156,6 +156,9 @@ app.post("/api/upload", express.raw({ type: "*/*", limit: "10mb" }), async (req,
 
 // verificare ușoară a sesiunii Cloudflare Access din aplicație (când revii în tab / în aplicația de pe telefon)
 app.get("/api/ping", (_, res) => res.json({ ok: true }));
+// versiunea: în imagine vine din APP_VERSION (pusă de deploy.sh), local din fișierul VERSION dacă există
+const VERSION = process.env.APP_VERSION || (() => { try { return fs.readFileSync(path.join(here, "VERSION"), "utf8").trim(); } catch { return "dev"; } })();
+app.get("/api/version", (_, res) => res.json({ version: VERSION }));
 // verificare de sănătate (Docker HEALTHCHECK); /healthz nu e sub /api
 app.get("/healthz", (_, res) => res.set("Cache-Control", "no-store").json({ ok: true }));
 
@@ -196,7 +199,7 @@ app.use((req, res, next) => (req.method === "GET" && !req.path.startsWith("/api"
 const server = app.listen(PORT, HOST, (err) => {
   if (err) { console.error(err.message); process.exit(1); } // Express 5 cheamă callback-ul și la eroare (port ocupat)
   const ip = Object.values(os.networkInterfaces()).flat().find((i) => i.family === "IPv4" && !i.internal)?.address || "127.0.0.1";
-  console.log(`Deschide http://${ip}:${PORT}  (local: http://127.0.0.1:${PORT})`);
+  console.log(`Versiunea ${VERSION}. Deschide http://${ip}:${PORT}  (local: http://127.0.0.1:${PORT})`);
   // la pornire: dacă snapshot-ul lipsește sau e vechi, se pregătește în fundal
   const { f, key } = current();
   if (!snap || snap.key !== key || !fresh(snap)) rebuild(snap && snap.key === key ? snap : analyze(f ? decode(fs.readFileSync(f.p)) : ""), key).catch(() => {});

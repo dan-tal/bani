@@ -256,3 +256,6 @@ span.chip{cursor:default}
  .mrow.tot{grid-template-columns:1fr 1fr}.mrow.tot span:first-child{grid-column:1/-1}
  .mname{min-width:0;font-size:15px}
 }
+
+/* versiunea aplicației, jos în pagină */
+.ver{color:var(--mu);font-size:11px;text-align:center;padding:8px 0 4px}

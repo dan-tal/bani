@@ -13,6 +13,9 @@ data/
 .env.*
 !.env.example
 
+# versiunea: o crește deploy.sh la fiecare deploy, nu intră în git
+app/VERSION
+
 # altele
 .claude/
 *.log

@@ -32,7 +32,10 @@ export default function App() {
   const [P, setP] = useSynced("plan", "/api/plan", {});
 
   // sesiunea Cloudflare Access a expirat → reîncărcare automată (vezi session.js); cădere de rețea → reîncearcă singur
-  const loadData = () => fetch("/api/data").then((x) => x.json()).then((x) => { setDown(null); if (x && x.key !== undefined) setD(x); }).catch(() => {});
+  // versiunea de pe server (o crește deploy.sh): se vede jos în pagină, ca să știi că a ajuns un deploy nou
+  const [ver, setVer] = useState(null);
+  const loadVersion = () => fetch("/api/version").then((x) => x.json()).then((x) => x?.version && setVer(x.version)).catch(() => {});
+  const loadData = () => { loadVersion(); return fetch("/api/data").then((x) => x.json()).then((x) => { setDown(null); if (x && x.key !== undefined) setD(x); }).catch(() => {}); };
   useEffect(() => {
     const a = (e) => { setDown("auth"); handleAuthExpired(e.detail?.method); };
     const n = () => { setDown((d) => d || "net"); waitForServer(() => { setDown(null); loadData(); }); };
@@ -114,5 +117,6 @@ export default function App() {
         {tab === "cm" && <Compara D={D} H={D.H} B={D.B} />}
         {tab === "bu" && <Buget D={D} />}
         {tab === "tr" && <Tranzactii D={D} sel={sel} go={go} />}
+      {ver && <footer className="ver">Versiunea {ver}</footer>}
     </main></>);
 }
