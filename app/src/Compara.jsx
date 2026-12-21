@@ -89,8 +89,8 @@ export default function Compara({ D, H, B, P = {} }) {
       : <>Varianta <b>doar VWCE</b> ar fi avut cu <b>{fm(-vs("world"), 0)} € mai mult</b>. Acțiunile alese de tine au costat bani față de a nu face nimic în plus.</>],
     M.Vb.sp500 && [vs("sp500") >= 0 ? "ok" : "warn", <>Față de <b>S&P 500</b> (piața americană din care îți alegi acțiunile): {vs("sp500") >= 0 ? `peste cu ${fm(vs("sp500"), 0)} €` : `sub cu ${fm(-vs("sp500"), 0)} €`}.</>],
     M.Vb.ndx && [vs("ndx") >= 0 ? "ok" : "warn", <>Față de <b>Nasdaq 100</b> (ETF-ul SXRV, cu dividende), reperul pentru acțiuni tech ca GOOG, NFLX, INTC: {vs("ndx") >= 0 ? `peste cu ${fm(vs("ndx"), 0)} €` : <>sub cu <b>{fm(-vs("ndx"), 0)} €</b>. Un ETF pe Nasdaq ar fi bătut alegerile tale tech</>}.</>],
-    M.Vb.infl && [vs("infl") >= 0 ? "ok" : "warn", vs("infl") >= 0 ? <>Ești peste <b>{inflName.toLowerCase()}</b> cu {fm(vs("infl"), 0)} €: banii tăi cumpără mai mult decât în ziua depunerii.</>
-      : <>Ești sub <b>{inflName.toLowerCase()}</b> cu <b>{fm(-vs("infl"), 0)} €</b>: azi cumperi mai puțin cu banii ăștia decât în ziua în care i-ai depus.</>],
+    M.Vb.infl && [vs("infl") >= 0 ? "ok" : "warn", vs("infl") >= 0 ? <>Ești peste <b>{"inflația " + loc.scurt}</b> cu {fm(vs("infl"), 0)} €: banii tăi cumpără mai mult decât în ziua depunerii.</>
+      : <>Ești sub <b>{"inflația " + loc.scurt}</b> cu <b>{fm(-vs("infl"), 0)} €</b>: azi cumperi mai puțin cu banii ăștia decât în ziua în care i-ai depus.</>],
   ].filter(Boolean);
 
   return <>
