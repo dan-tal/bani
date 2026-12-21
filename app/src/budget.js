@@ -2,9 +2,11 @@
 //
 // Versiunea 2:
 //   accounts: [{ id, name, cur, archived }]   — numele și valuta se schimbă liber; id-ul rămâne
-//   months:   { "2026-12": { [id]: { e, c, s? } } } — e = cât a rămas la sfârșitul lunii, c = valuta în care s-a scris.
-//             Începutul lunii nu se mai scrie: e sfârșitul lunii trecute. „s” vechi se folosește doar când luna trecută
-//             nu are sold (de ex. prima lună).
+//   months:   { "2026-12": { [id]: { e, c, s?, a? } } }
+//             e = cât a rămas la sfârșitul lunii, c = valuta în care s-a scris,
+//             s = început corectat de mână (altfel începutul = sfârșitul lunii trecute),
+//             a = bani adăugați în lună din afară (salariu, cadouri); mutările între conturile tale nu se scriu.
+//             Cheltuit = început + adăugat − rămas.
 //   rates:    { "2026-12": "19.91" }          — curs EUR→MDL scris de mână (altfel media lunii de la Yahoo)
 //
 // Fiecare valoare își ține minte valuta (c): dacă schimbi valuta unui cont, lunile vechi rămân în valuta în care
@@ -42,33 +44,34 @@ export function makeConv(rate) {
   };
 }
 
-// soldul de la începutul lunii pentru un cont = soldul de la sfârșitul lunii trecute; altfel „s” vechi, scris de mână
+// începutul lunii pentru un cont: corectat de mână („s”) > sfârșitul lunii trecute
 export function startOf(B, mk, id) {
-  const acc = B.accounts.find((a) => a.id === id), p = B.months[prevKey(mk)]?.[id];
+  const acc = B.accounts.find((a) => a.id === id), v = B.months[mk]?.[id], p = B.months[prevKey(mk)]?.[id];
+  if (v && has(v.s)) return { v: +v.s, c: v.c || acc?.cur || "EUR", manual: true, prev: p && has(p.e) ? { v: +p.e, c: p.c || acc?.cur || "EUR" } : null };
   if (p && has(p.e)) return { v: +p.e, c: p.c || acc?.cur || "EUR" };
-  const v = B.months[mk]?.[id];
-  if (v && has(v.s)) return { v: +v.s, c: v.c || acc?.cur || "EUR" };
   return null;
 }
 
-// totalurile unei luni într-o valută. Un cont care avea bani la început dar n-are încă soldul de la sfârșit
-// face luna incompletă (nu e luat drept 0). Schimbarea se adună doar din conturile cu ambele solduri.
+// totalurile unei luni într-o valută: s = început, e = rămas, a = adăugat, out = cheltuit (început + adăugat − rămas).
+// Un cont care avea bani la început dar n-are încă soldul de la sfârșit face luna incompletă (nu e luat drept 0).
 export function monthTotals(B, mk, view, conv) {
   const row = B.months[mk] || {};
-  let s = 0, e = 0, d = 0, sN = 0, eN = 0, dN = 0;
+  let s = 0, e = 0, a = 0, out = 0, sN = 0, eN = 0, aN = 0, oN = 0;
   const lipsa = [], faraCurs = new Set();
-  for (const a of B.accounts) {
-    const v = row[a.id], st = startOf(B, mk, a.id), hasE = !!v && has(v.e);
-    if (!st && !hasE) continue;
-    if (a.archived && !hasE) continue; // cont închis: nu-l mai cerem
-    const c = v?.c || a.cur;
-    let xs = null, xe = null;
+  for (const acc of B.accounts) {
+    const v = row[acc.id], st = startOf(B, mk, acc.id), hasE = !!v && has(v.e), hasA = !!v && has(v.a);
+    if (!st && !hasE && !hasA) continue;
+    if (acc.archived && !hasE) continue; // cont închis: nu-l mai cerem
+    const c = v?.c || acc.cur;
+    let xs = null, xe = null, xa = 0;
     if (st) { xs = conv(st.v, st.c, mk, view); if (xs == null) faraCurs.add(st.c); else { s += xs; sN++; } }
-    if (hasE) { xe = conv(+v.e, c, mk, view); if (xe == null) faraCurs.add(c); else { e += xe; eN++; } } else lipsa.push(a.name);
-    if (xs != null && xe != null) { d += xe - xs; dN++; }
+    if (hasE) { xe = conv(+v.e, c, mk, view); if (xe == null) faraCurs.add(c); else { e += xe; eN++; } } else lipsa.push(acc.name);
+    if (hasA) { const x = conv(+v.a, c, mk, view); if (x == null) faraCurs.add(c); else { xa = x; a += x; aN++; } }
+    if (xs != null && xe != null) { out += xs + xa - xe; oN++; }
   }
   const gata = !lipsa.length;
-  return { s: sN ? s : null, e: eN && gata ? e : null, eP: eN ? e : null, d: dN && gata ? d : null, lipsa, incomplet: !gata, faraCurs: [...faraCurs] };
+  return { s: sN ? s : null, e: eN && gata ? e : null, eP: eN ? e : null, a: aN ? a : 0, out: oN && gata ? out : null,
+    d: oN && gata ? e - s : null, lipsa, incomplet: !gata, faraCurs: [...faraCurs] };
 }
 
 export const prevKey = (k) => { let [y, m] = k.split("-").map(Number); if (--m < 1) { m = 12; y--; } return `${y}-${String(m).padStart(2, "0")}`; };

@@ -129,7 +129,6 @@ export function useSynced(key, url, def) {
 }
 
 // Bara mică de jos care arată când se salvează și oferă „Anulează” pentru ultima modificare
-const WHAT = { budget: "Bugetul", plan: "Setările" };
 export function SaveToast() {
   const [t, setT] = useState(null), hide = useRef();
   useEffect(() => {
@@ -140,10 +139,10 @@ export function SaveToast() {
     addEventListener("save-state", f); return () => removeEventListener("save-state", f);
   }, []);
   if (!t) return null;
-  const txt = t.st === "saving" ? "Se salvează…" : t.st === "saved" ? (t.undone ? "Am anulat ultima modificare" : `${WHAT[t.key] || "Modificarea"} salvat${t.key === "plan" ? "e" : ""} pe server`)
-    : "Salvat pe acest dispozitiv. Se trimite la server când revine conexiunea.";
+  const txt = t.st === "saving" ? "Se salvează…" : t.st === "saved" ? (t.undone ? "Anulat" : "Salvat")
+    : "Salvat pe telefon; trimit la server când revine conexiunea";
   return <div className={"toast " + t.st} role="status" aria-live="polite">
-    <span className="tdot" />{txt}
+    <span className="tdot" /><span>{txt}</span>
     {t.undo && <button onClick={() => dispatchEvent(new CustomEvent("save-undo", { detail: { key: t.key } }))}>Anulează</button>}
   </div>;
 }

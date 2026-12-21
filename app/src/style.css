@@ -255,7 +255,7 @@ span.chip{cursor:default}
 .mrows{display:grid;gap:6px;margin-top:14px}
 .mrow{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(130px,1fr) minmax(90px,.8fr);gap:8px;align-items:center;padding:8px 10px;border-radius:12px;background:var(--card2);border:1px solid var(--bd)}
 .mrow input[type=number]{width:100%}
-.mrow>span:last-child{text-align:right;font-weight:600}
+.mrow>span:nth-child(3){text-align:right;font-weight:600}
 .mrow.head{background:none;border:0;padding:0 10px;color:var(--mu);font-size:11px;text-transform:uppercase;letter-spacing:.05em}
 .mrow.head span:nth-child(2),.mrow.head span:nth-child(3){text-align:right}
 .mname2 small{flex-basis:100%;font-size:12px}
@@ -289,15 +289,20 @@ span.chip{cursor:default}
 .top .iconbtn:hover{color:var(--tx)}.top .iconbtn:active{transform:scale(.94)}.top .iconbtn:disabled{opacity:.5}
 @media(max-width:1180px){.top .iconbtn{padding:0;min-height:0}}
 
-/* salvare: bară mică plutitoare cu „Anulează” */
-.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(24px + env(safe-area-inset-bottom));z-index:20;display:flex;align-items:center;gap:10px;
- max-width:min(520px,calc(100vw - 24px));padding:10px 10px 10px 16px;border-radius:999px;font-size:14px;color:var(--tx);border:1px solid var(--glass-bd);
- background:color-mix(in srgb,var(--bg2) 72%,transparent);backdrop-filter:blur(24px) saturate(180%);-webkit-backdrop-filter:blur(24px) saturate(180%);
- box-shadow:0 10px 30px rgba(0,0,0,.25),inset 0 1px 0 var(--glass-hl);animation:tin .2s ease-out}
-.toast button{border:0;border-radius:999px;background:var(--ac);color:#fff;font:inherit;font-weight:600;padding:8px 14px;min-height:36px;cursor:pointer;flex:none}
+/* salvare: bară mică plutitoare cu „Anulează”, centrată, cât textul de lată */
+.toast{position:fixed;left:0;right:0;margin-inline:auto;width:max-content;max-width:calc(100vw - 24px);bottom:calc(24px + env(safe-area-inset-bottom));z-index:20;
+ display:flex;align-items:center;gap:10px;padding:8px 8px 8px 14px;min-height:48px;border-radius:24px;font-size:14px;line-height:1.3;color:var(--tx);border:1px solid var(--glass-bd);
+ background:color-mix(in srgb,var(--bg2) 78%,transparent);backdrop-filter:blur(24px) saturate(180%);-webkit-backdrop-filter:blur(24px) saturate(180%);
+ box-shadow:0 10px 30px rgba(0,0,0,.22),inset 0 1px 0 var(--glass-hl);animation:tin .2s ease-out}
+.toast:not(:has(button)){padding-right:16px}
+.toast>span:not(.tdot){flex:1;min-width:0}
+.toast button{border:0;border-radius:999px;background:var(--ac);color:#fff;font:inherit;font-weight:600;padding:0 14px;min-height:34px;cursor:pointer;flex:none}
 .tdot{width:8px;height:8px;border-radius:50%;flex:none;background:var(--gr)}
-.toast.saving .tdot{background:var(--am)}.toast.local{border-radius:18px}.toast.local .tdot{background:var(--am)}
-@keyframes tin{from{opacity:0;transform:translate(-50%,8px)}}
-@media(max-width:700px){.toast{bottom:calc(84px + env(safe-area-inset-bottom));font-size:13px}}
+.toast.saving .tdot,.toast.local .tdot{background:var(--am)}
+@keyframes tin{from{opacity:0;transform:translateY(8px)}}
+@media(max-width:700px){.toast{bottom:calc(86px + env(safe-area-inset-bottom));font-size:13px}}
 .mrow .inp i{min-width:24px}
 .mnav .ghost{min-width:36px;min-height:36px;justify-content:center;font-size:16px}
+.mextra{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:10px 20px;padding-top:8px;border-top:1px dashed var(--bd)}
+.mextra label{display:grid;gap:4px;font-size:12px;color:var(--mu);min-width:200px;flex:1}
+.mextra .inp input{width:100%}

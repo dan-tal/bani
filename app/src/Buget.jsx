@@ -19,6 +19,8 @@ export default function Buget({ D, go }) {
   const B = useMemo(() => (raw ? normalize(raw) : null), [raw]);
   const save = (nb) => saveRaw({ ...nb, v: 2 });
   const [mk, setMk] = useState(thisMonth());
+  const [open, setOpen] = useState({}); // câmpurile opționale deschise: { 'id:s': true, 'id:a': true }
+  const tog = (k) => setOpen((o) => ({ ...o, [k]: !o[k] }));
 
   // cursuri: EUR→MDL live + medii lunare pentru fiecare valută folosită (Yahoo, prin server)
   const [live, setLive] = useState(() => ls("rateLive", null));
@@ -66,9 +68,10 @@ export default function Buget({ D, go }) {
   // în lună apar conturile active + cele arhivate care au sold scris în luna respectivă
   const visible = B.accounts.filter((a) => !a.archived || has(row[a.id]?.e));
   const entryCur = (a) => row[a.id]?.c || a.cur;
-  const setEnd = (a, val) => {
-    const cur = row[a.id] || {};
-    save({ ...B, months: { ...B.months, [mk]: { ...row, [a.id]: { ...cur, e: val, c: cur.c || a.cur } } } });
+  const setField = (a, f, val) => {
+    const cur = row[a.id] || {}, next = { ...cur, [f]: val, c: cur.c || a.cur };
+    if (val === "" || val == null) delete next[f];
+    save({ ...B, months: { ...B.months, [mk]: { ...row, [a.id]: next } } });
   };
 
   const T = monthTotals(B, mk, view, conv);
@@ -76,6 +79,7 @@ export default function Buget({ D, go }) {
   const investit = inv(mk);
   const hist = keys.map((k) => ({ k, ...monthTotals(B, k, view, conv), i: inv(k) })).filter((r) => r.eP != null || r.s != null || r.k === mk).reverse();
   const S = SYM[view];
+  const num = (v) => fm(v).replace(/\./g, "");
 
   return (<>
     <div className="card">
@@ -87,47 +91,59 @@ export default function Buget({ D, go }) {
         </span>
         <span className="tabs">{["EUR", "MDL"].map((v) => <button key={v} className={view === v ? "on" : ""} onClick={() => save({ ...B, view: v })}>{v === "EUR" ? "€" : "lei"}</button>)}</span>
       </h2>
-      <p className="hint">La sfârșitul lunii scrii pentru fiecare cont <b>cât a rămas</b>, în valuta lui. Începutul lunii îl iau singur din soldul lunii trecute, iar diferența îți arată cât a crescut sau a scăzut. Se salvează singur, și poți anula jos. Conturile le schimbi în <a className="lnk" onClick={() => go?.("ad")}>Administrare</a>.</p>
+      <p className="hint">La sfârșitul lunii scrii pentru fiecare cont <b>cât a rămas</b>. Începutul îl iau din luna trecută (îl poți corecta), iar dacă ai primit bani în lună (salariu, cadou) îi scrii la „am primit bani”. Cheltuit = început + primit − rămas. Mutările între conturile tale nu le scrie, se anulează singure în total.</p>
 
       <div className="kpis">
-        <div className="kpi main"><span className="mu">Am la sfârșitul lunii</span><b>{T.e != null ? money(T.e, view) : T.eP != null ? money(T.eP, view) + "…" : "–"}</b>
+        <div className="kpi main"><span className="mu">Am la sfârșitul lunii</span><b>{T.e != null ? money(T.e, view) : "–"}</b>
           <span className="mu">{T.e != null ? money(T2.e, other) : T.lipsa.length ? `lipsește: ${T.lipsa.join(", ")}` : "nescris încă"}</span></div>
-        <div className="kpi"><span className="mu">Față de sfârșitul lunii trecute</span><b className={T.d == null ? "" : T.d >= 0 ? "pos" : "neg"}>{T.d == null ? "–" : `${sg(T.d)} ${S}`}</b>
-          <span className="mu">{T.s != null ? `la început: ${money(T.s, view)}` : "nu am luna trecută"}</span></div>
-        <div className="kpi"><span className="mu">Pus în IBKR luna asta</span><b>{investit ? money(investit, view) : "–"}</b>
-          <span className="mu">{T.d != null && investit ? `fără IBKR, conturile s-ar fi schimbat cu ${sg(T.d + investit)} ${S}` : "depuneri din extras"}</span></div>
+        <div className="kpi"><span className="mu">Cheltuit în lună</span><b className={T.out != null && T.out < 0 ? "pos" : ""}>{T.out == null ? "–" : money(T.out - investit, view)}</b>
+          <span className="mu">{T.out == null ? (T.s != null ? `la început: ${money(T.s, view)}` : "nu am începutul lunii") : investit ? `fără cei ${money(investit, view)} puși în IBKR` : `început ${money(T.s, view)}${T.a ? ` + primit ${money(T.a, view)}` : ""}`}</span></div>
+        <div className="kpi"><span className="mu">Primit în lună</span><b>{T.a ? money(T.a, view) : "–"}</b>
+          <span className="mu">{investit ? `pus în IBKR: ${money(investit, view)}` : "salariu, cadouri"}</span></div>
       </div>
+      {T.out != null && T.out < 0 && <p className="hint" style={{ marginTop: 8 }}>Ai mai mult decât la început plus ce ai primit. Probabil ai primit bani pe care nu i-ai scris la „am primit bani”.</p>}
       {T.faraCurs.length > 0 && <p className="hint" style={{ marginTop: 8 }}>⚠️ Lipsește cursul pentru {T.faraCurs.join(", ")}; acele sume nu sunt în total.</p>}
 
       <div className="mrows">
-        <div className="mrow head"><span>Cont</span><span>Cât a rămas</span><span>Schimbare</span></div>
+        <div className="mrow head"><span>Cont</span><span>Cât a rămas</span><span>Cheltuit</span></div>
         {visible.map((a) => {
-          const v = row[a.id] || {}, c = entryCur(a), st = startOf(B, mk, a.id);
+          const v = row[a.id] || {}, c = entryCur(a), sym = SYM[c] || c, st = startOf(B, mk, a.id);
           const stC = st ? (st.c === c ? st.v : conv(st.v, st.c, mk, c)) : null;
-          const d = stC != null && has(v.e) ? +v.e - stC : null;
+          const add = has(v.a) ? +v.a : 0;
+          const out = stC != null && has(v.e) ? stC + add - +v.e : null;
+          const showS = open[a.id + ":s"] || (st?.manual && st.prev), showA = open[a.id + ":a"] || has(v.a);
           return <div className="mrow" key={a.id}>
             <span className="mname2"><b>{a.name}</b><span className="badge core">{c}</span>
-              <small className="mu">{stC != null ? `la început ${fm(stC)} ${SYM[c] || c}` : "prima lună"}</small></span>
-            <span className="inp"><input type="number" inputMode="decimal" enterKeyHint="next" value={v.e ?? ""} placeholder={stC != null ? fm(stC).replace(/\./g, "") : "0"} onChange={(e) => setEnd(a, e.target.value)} aria-label={`${a.name}: cât a rămas la sfârșitul lunii`} /><i>{SYM[c] || c}</i></span>
-            <span className={d == null ? "mu" : d >= 0 ? "pos" : "neg"}>{d == null ? "–" : `${sg(d)} ${SYM[c] || c}`}</span>
+              <small className="mu">{stC != null ? `la început ${fm(stC)} ${sym}` : "prima lună"}{st?.manual && st.prev ? " (corectat)" : ""}
+                {" · "}<a className="lnk" onClick={() => tog(a.id + ":s")}>{showS ? "gata" : "corectează"}</a>
+                {!showA && <>{" · "}<a className="lnk" onClick={() => tog(a.id + ":a")}>am primit bani</a></>}</small></span>
+            <span className="inp"><input type="number" inputMode="decimal" value={v.e ?? ""} placeholder={stC != null ? num(stC + add) : "0"} onChange={(e) => setField(a, "e", e.target.value)} aria-label={`${a.name}: cât a rămas la sfârșitul lunii`} /><i>{sym}</i></span>
+            <span className={out == null ? "mu" : out < 0 ? "pos" : ""}>{out == null ? "–" : out < 0 ? `+${fm(-out)} ${sym}` : `${fm(out)} ${sym}`}</span>
+            {(showS || showA) && <div className="mextra">
+              {showS && <label>Început de lună<span className="inp"><input type="number" inputMode="decimal" value={v.s ?? ""} placeholder={st?.prev ? num(st.prev.v) : stC != null && !st?.manual ? num(stC) : "0"} onChange={(e) => setField(a, "s", e.target.value)} /><i>{sym}</i></span>
+                {st?.manual && st.prev ? <a className="lnk" onClick={() => setField(a, "s", "")}>ia din luna trecută ({fm(st.prev.v)})</a> : <span className="mu">gol = sfârșitul lunii trecute</span>}</label>}
+              {showA && <label>Am primit în lună<span className="inp"><input type="number" inputMode="decimal" value={v.a ?? ""} placeholder="0" onChange={(e) => setField(a, "a", e.target.value)} /><i>{sym}</i></span>
+                <span className="mu">salariu, cadouri; nu mutări între conturile tale</span></label>}
+            </div>}
           </div>;
         })}
         {!visible.length && <p className="hint">Nu ai conturi încă. Adaugă-le în <a className="lnk" onClick={() => go?.("ad")}>Administrare</a>.</p>}
-        <div className="mrow tot"><span><b>Total</b></span><span>{T.e != null ? money(T.e, view) : "–"}</span><span className={T.d == null ? "mu" : T.d >= 0 ? "pos" : "neg"}>{T.d == null ? "–" : `${sg(T.d)} ${S}`}</span></div>
+        <div className="mrow tot"><span><b>Total</b></span><span>{T.e != null ? money(T.e, view) : "–"}</span><span>{T.out == null ? "–" : money(T.out, view)}</span></div>
       </div>
 
       <div className="mfoot">
         <label className="mu">Curs € → lei în {mls(mk)}: <input type="number" inputMode="decimal" step="0.01" value={B.rates?.[mk] ?? ""} placeholder={(rate("MDL", mk) || 0).toFixed(2)} onChange={(e) => save({ ...B, rates: { ...B.rates, [mk]: e.target.value } })} style={{ width: 96 }} /></label>
         {used.filter((c) => c !== "MDL").map((c) => <span key={c} className="mu">1 € = {rate(c, mk) ? fm(rate(c, mk), 3) : "?"} {c}</span>)}
+        <span className="mu">Conturile le schimbi în <a className="lnk" onClick={() => go?.("ad")}>Administrare</a>.</span>
       </div>
     </div>
 
     <div className="card"><h2><span>Pe luni</span></h2>
-      <p className="hint">Totaluri în {view === "EUR" ? "euro" : "lei"}, fiecare lună cu cursul ei. „Schimbare” = față de sfârșitul lunii dinainte. Atinge o lună ca s-o deschizi.</p>
-      <div className="tw"><table className="nosticky"><thead><tr><th>Luna</th><th>Sold final</th><th>Schimbare</th><th>În IBKR</th></tr></thead>
+      <p className="hint">Totaluri în {view === "EUR" ? "euro" : "lei"}, fiecare lună cu cursul ei. „Cheltuit” include banii puși în IBKR. Atinge o lună ca s-o deschizi.</p>
+      <div className="tw"><table className="nosticky"><thead><tr><th>Luna</th><th>Rămas</th><th>Primit</th><th>Cheltuit</th><th>În IBKR</th></tr></thead>
         <tbody>{hist.map((r) => <tr key={r.k} className={"clk" + (r.k === mk ? " sel" : "")} onClick={() => { setMk(r.k); scrollTo(0, 0); }}>
           <td><b>{mls(r.k)}</b></td><td>{r.e != null ? fm(r.e) : r.incomplet ? <span className="mu">incomplet</span> : "–"}</td>
-          <td className={r.d == null ? "" : r.d >= 0 ? "pos" : "neg"}>{r.d == null ? "–" : sg(r.d)}</td><td>{r.i ? fm(r.i) : "–"}</td></tr>)}</tbody></table></div>
+          <td>{r.a ? fm(r.a) : "–"}</td><td>{r.out != null ? fm(r.out) : "–"}</td><td>{r.i ? fm(r.i) : "–"}</td></tr>)}</tbody></table></div>
     </div>
   </>);
 }
