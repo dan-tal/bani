@@ -101,16 +101,16 @@ export default function App() {
   return (<>
     <div className="top"><div>
       <div className="logo"><i />Portofoliu</div>
-      <nav className="nav">{TABS.filter((x) => x[5]).map(([k, , t, s, ic]) => <button key={k} className={tab === k ? "on" : ""} onClick={() => go(k)} aria-label={t}><Icon n={ic} /><span className="l">{t}</span><span className="s">{s}</span></button>)}</nav>
+      <nav className="nav">{TABS.filter((x) => x[5]).map(([k, , t, s, ic]) => <button key={k} className={(tab === k ? "on " : "") + "k-" + k} onClick={() => go(k)} aria-label={t}><Icon n={ic} /><span className="l">{t}</span><span className="s">{s}</span></button>)}</nav>
       <div className="sp" />
       <button className="ghost iconbtn" disabled={!!busy} onClick={update} title="Actualizează prețurile la zi"><Icon n="refresh" /><span className="t">{busy ? "Se actualizează…" : "Actualizează la zi"}</span></button>
-      <Upload text="Încarcă CSV" />
+      <button className={"ghost iconbtn adm" + (tab === "ad" ? " on" : "")} onClick={() => go("ad")} title="Administrare: import CSV și conturi" aria-label="Administrare"><Icon n="gear" /></button>
     </div></div>
     <main>
       <Down />
       {busy && <div className="note busy"><i className="spin" /><span>{busy}</span></div>}
       {upErr && <div className="note">⚠️ <span>{upErr.error || "Încărcarea a eșuat"} ({Math.round((upErr.bytes || 0) / 1024)} KB{upErr.sections?.length ? "; secțiuni: " + upErr.sections.join(", ") : ""}{upErr.dataRows != null ? `; ${upErr.dataRows} rânduri` : ""}{upErr.columns?.length ? "; coloane: " + upErr.columns.join(" | ") : ""}{upErr.types?.length ? "; tipuri: " + upErr.types.join(", ") : ""}). Trebuie extrasul <b>Transaction History</b> din IBKR (Reports → Transaction History, CSV).</span></div>}
-      {empty && tab !== "bu" && tab !== "ad" && <div className="card"><h2><span>Nu am încă date</span></h2><p className="hint">Încarcă extrasul din Interactive Brokers (Reports → Transaction History, CSV). Se salvează pe server, deci îl încarci o singură dată.</p><Upload text="Încarcă CSV-ul IBKR" /></div>}
+      {empty && tab !== "bu" && tab !== "ad" && <div className="card"><h2><span>Nu am încă date</span></h2><p className="hint">Încarcă extrasul din Interactive Brokers (Reports → Transaction History, CSV). Se salvează pe server, deci îl încarci o singură dată.</p><button className="btn" onClick={() => go("ad")}>Mergi la Administrare</button></div>}
         {tab === "ov" && <Prezentare D={D} pos={pos} S={S} P={P} setP={setP} go={go} liveTxt={liveTxt} stale={stale} />}
         {tab === "pl" && <Plan D={D} pos={pos} S={S} P={P} setP={setP} go={go} />}
         {tab === "ct" && <Control D={D} pos={pos} S={S} P={P} setP={setP} />}
