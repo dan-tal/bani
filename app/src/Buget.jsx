@@ -74,7 +74,7 @@ export default function Buget({ D, go }) {
   const T = monthTotals(B, mk, view, conv);
   const other = view === "EUR" ? "MDL" : "EUR", T2 = monthTotals(B, mk, other, conv);
   const investit = inv(mk);
-  const hist = keys.map((k) => ({ k, ...monthTotals(B, k, view, conv), i: inv(k) })).filter((r) => r.eP != null || r.s != null || r.i).reverse();
+  const hist = keys.map((k) => ({ k, ...monthTotals(B, k, view, conv), i: inv(k) })).filter((r) => r.eP != null || r.s != null || r.k === mk).reverse();
   const S = SYM[view];
 
   return (<>
@@ -124,10 +124,10 @@ export default function Buget({ D, go }) {
 
     <div className="card"><h2><span>Pe luni</span></h2>
       <p className="hint">Totaluri în {view === "EUR" ? "euro" : "lei"}, fiecare lună cu cursul ei. „Schimbare” = față de sfârșitul lunii dinainte. Atinge o lună ca s-o deschizi.</p>
-      <div className="tw"><table className="nosticky"><thead><tr><th>Luna</th><th>Sold final</th><th>Schimbare</th><th className="hm">În IBKR</th></tr></thead>
+      <div className="tw"><table className="nosticky"><thead><tr><th>Luna</th><th>Sold final</th><th>Schimbare</th><th>În IBKR</th></tr></thead>
         <tbody>{hist.map((r) => <tr key={r.k} className={"clk" + (r.k === mk ? " sel" : "")} onClick={() => { setMk(r.k); scrollTo(0, 0); }}>
           <td><b>{mls(r.k)}</b></td><td>{r.e != null ? fm(r.e) : r.incomplet ? <span className="mu">incomplet</span> : "–"}</td>
-          <td className={r.d == null ? "" : r.d >= 0 ? "pos" : "neg"}>{r.d == null ? "–" : sg(r.d)}</td><td className="hm">{r.i ? fm(r.i) : "–"}</td></tr>)}</tbody></table></div>
+          <td className={r.d == null ? "" : r.d >= 0 ? "pos" : "neg"}>{r.d == null ? "–" : sg(r.d)}</td><td>{r.i ? fm(r.i) : "–"}</td></tr>)}</tbody></table></div>
     </div>
   </>);
 }

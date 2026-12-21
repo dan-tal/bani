@@ -299,3 +299,5 @@ span.chip{cursor:default}
 .toast.saving .tdot{background:var(--am)}.toast.local{border-radius:18px}.toast.local .tdot{background:var(--am)}
 @keyframes tin{from{opacity:0;transform:translate(-50%,8px)}}
 @media(max-width:700px){.toast{bottom:calc(84px + env(safe-area-inset-bottom));font-size:13px}}
+.mrow .inp i{min-width:24px}
+.mnav .ghost{min-width:36px;min-height:36px;justify-content:center;font-size:16px}
