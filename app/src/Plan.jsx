@@ -18,12 +18,15 @@ export default function Plan({ D, pos, S, P, setP, go }) {
   const end = { lo: sc.lo.at(-1).v, mid: sc.mid.at(-1).v, hi: sc.hi.at(-1).v, dep: sc.mid.at(-1).dep, inf: inf.at(-1).v };
   // Planul e în EURO, deci inflația trebuie să fie tot „în euro”:
   // - zona euro (~2%) dacă banii se vor cheltui în euro;
-  // - Moldova măsurată în euro = scumpirea în lei minus cât s-a scumpit euro față de leu (un euro cumpără mai mulți lei).
-  //   Inflația Moldovei „în lei” (ex. 11,5%) aplicată pe o avere în euro supraestimează mult pierderea.
+  // - Moldova măsurată în euro = scumpirea în lei corectată cu mișcarea cursului: dacă leul slăbește, un euro cumpără
+  //   mai mulți lei și pierderea e mai mică; dacă leul se întărește (ca în 2026), pierderea în euro e chiar mai mare.
+  //   Ținta BNM (5%) și inflația în lei descriu prețurile în lei, nu puterea de cumpărare a unui euro în Moldova.
   const mk = Object.keys(D.MD?.mom || {}).sort().slice(-12), md12 = mk.length === 12 ? +((mk.reduce((a, m) => (a * D.MD.mom[m]) / 100, 1) - 1) * 100).toFixed(1) : D.MD?.annual ? +(+D.MD.annual).toFixed(1) : null;
-  const fxp = D.MD?.fx || [], fxEnd = fxp.at(-1), fxStartDate = fxEnd ? `${+fxEnd[0].slice(0, 4) - 1}${fxEnd[0].slice(4)}` : null;
-  const fxStart = fxStartDate ? [...fxp].reverse().find(([d]) => d <= fxStartDate) : null;
-  const fx12 = fxEnd && fxStart && fxStart[1] ? fxEnd[1] / fxStart[1] - 1 : null; // cât s-a scumpit euro față de leu în ultimele 12 luni
+  // cât s-a scumpit euro față de leu în aceleași 12 luni ca inflația (de la sfârșitul lunii dinaintea ferestrei la sfârșitul ultimei luni)
+  const fxp = D.MD?.fx || [], fxAt = (d) => [...fxp].reverse().find(([t]) => t <= d)?.[1];
+  const endOf = (m) => `${m}-31`, before = (m) => { let [y, mo] = m.split("-").map(Number); if (--mo < 1) { mo = 12; y--; } return `${y}-${String(mo).padStart(2, "0")}`; };
+  const fxE = mk.length === 12 ? fxAt(endOf(mk.at(-1))) : fxp.at(-1)?.[1], fxS = mk.length === 12 ? fxAt(endOf(before(mk[0]))) : null;
+  const fx12 = fxE && fxS ? fxE / fxS - 1 : null;
   const mdEur = md12 != null && fx12 != null ? +(((1 + md12 / 100) / (1 + fx12) - 1) * 100).toFixed(1) : null;
   const presets = [["Zona euro", 2], ...(mdEur != null ? [["Moldova, în euro (12 luni)", mdEur]] : []), ["Ținta BNM (în lei)", 5], ...(md12 ? [["Moldova în lei (12 luni)", md12]] : [])];
   const leiInfl = (md12 != null && +p.infl === md12) || +p.infl === 5;
@@ -56,7 +59,7 @@ export default function Plan({ D, pos, S, P, setP, go }) {
         <label className="chk" style={{ gridColumn: "auto", alignSelf: "end", marginBottom: 8 }}><input type="checkbox" checked={p.real} onChange={(e) => up("real")(e.target.checked)} />Arată în banii de azi</label>
         <div className="chips" style={{ gridColumn: "1/-1" }}>{presets.map(([n, v]) => <button key={n} className={"chip" + (+p.infl === v ? " on" : "")} style={{ "--c": "var(--s2)" }} onClick={() => up("infl")(v)}><i />{n} {fm(v, 1)}%</button>)}</div>
         <p className="hint" style={{ gridColumn: "1/-1", margin: 0 }}>Depunerea crește de la {fm(p.monthly, 0)} € la ~{fm(lastMonthly, 0)} €/lună în {Y0 + years - 1}{p.growth > p.infl ? ` (mai repede decât inflația de ${fm(p.infl, 1)}%: presupui că venitul tău crește real în fiecare an)` : ""}.</p>
-        {leiInfl && <p className="hint warnc" style={{ gridColumn: "1/-1", margin: 0 }}>⚠️ {fm(p.infl, 1)}% e inflația în lei, dar planul e în euro. Când leul se depreciază, euro tău cumpără mai mulți lei, deci pentru o avere în euro inflația reală e mai mică{mdEur != null ? ` (Moldova în euro: ${fm(mdEur, 1)}%)` : ""}. Alege „Zona euro” sau „Moldova, în euro”.</p>}
+        {leiInfl && <p className="hint warnc" style={{ gridColumn: "1/-1", margin: 0 }}>⚠️ {fm(p.infl, 1)}% descrie prețurile în lei, dar planul e în euro. Pentru euro contează cât se scumpesc lucrurile măsurat în euro: „Zona euro” dacă îi vei cheltui în euro{mdEur != null ? `, „Moldova, în euro” (${fm(mdEur, 1)}% în ultimele 12 luni) dacă îi vei cheltui aici` : ", sau inflația din Moldova corectată cu cursul EUR/MDL dacă îi vei cheltui aici"}.</p>}
       </div>
     </div>
 

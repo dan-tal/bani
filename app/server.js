@@ -83,7 +83,10 @@ async function bench(from) {
 // inflația în Moldova: IPC lunar (luna precedentă = 100) de la Biroul Național de Statistică; rezervă: Banca Mondială (anual)
 const BNS = "https://statbank.statistica.md/PxWeb/api/v1/ro/40%20Statistica%20economica/05%20PRE/PRE010/serii%20lunare/PRE012200.px";
 async function mdInflation(from) {
-  const p = range(from); let fx = []; try { fx = (await yh("EURMDL=X", ...p)).pts; } catch {}
+  // cursul EUR/MDL cel puțin pe ultimele 13 luni, ca Plan să poată calcula inflația Moldovei „în euro” pe 12 luni
+  // chiar dacă prima depunere e mai recentă de un an
+  const yearAgo = new Date(Date.now() - 400 * 864e5).toISOString().slice(0, 10);
+  const p = range(from < yearAgo ? from : yearAgo); let fx = []; try { fx = (await yh("EURMDL=X", ...p)).pts; } catch {}
   try {
     const meta = await (await fetch(BNS, { signal: AbortSignal.timeout(15000) })).json();
     const years = meta.variables.find((v) => v.code === "Ani").values.filter((y) => y >= String(+from.slice(0, 4) - 1));
@@ -126,7 +129,7 @@ const rebuild = (D, key, force = false) => {
   return building;
 };
 const current = () => { const f = latestCsv(); return { f, key: csvKey(f) }; };
-const SNAP_V = 3; // se mărește când se schimbă ce conține snapshot-ul (ex. repere noi): forțează recalcularea
+const SNAP_V = 4; // se mărește când se schimbă ce conține snapshot-ul (ex. repere noi): forțează recalcularea
 const fresh = (s) => s && s.v === SNAP_V && Date.now() - new Date(s.at).getTime() < 6 * 3600e3;
 
 app.get("/api/data", async (_, res) => {

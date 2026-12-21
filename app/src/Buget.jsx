@@ -6,7 +6,8 @@ const fm = (n, d = 0) => (n < 0 ? "−" : "") + Math.abs(n).toLocaleString("ro-R
 const sg = (n, d = 0) => (n > 0 ? "+" : "") + fm(n, d);
 const MN = ["ianuarie", "februarie", "martie", "aprilie", "mai", "iunie", "iulie", "august", "septembrie", "octombrie", "noiembrie", "decembrie"];
 const ml = (k) => `${MN[+k.slice(5) - 1]} ${k.slice(0, 4)}`;
-const mls = (k) => `${MN[+k.slice(5) - 1].slice(0, 3)} ${k.slice(0, 4)}`;
+const MS = ["ian", "feb", "mar", "apr", "mai", "iun", "iul", "aug", "sep", "oct", "nov", "dec"];
+const mls = (k) => `${MS[+k.slice(5) - 1]} ${k.slice(0, 4)}`;
 const has = (x) => x !== "" && x != null && Number.isFinite(+x);
 const SYM = { EUR: "€", MDL: "lei" };
 const money = (v, c, d = 0) => (v == null ? "–" : `${fm(v, d)} ${SYM[c] || c}`);
