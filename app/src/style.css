@@ -259,3 +259,5 @@ span.chip{cursor:default}
 
 /* versiunea aplicației, jos în pagină */
 .ver{color:var(--mu);font-size:11px;text-align:center;padding:8px 0 4px}
+
+.lnk{color:var(--s1);cursor:pointer;font-weight:600}

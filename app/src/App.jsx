@@ -8,11 +8,12 @@ import Plan from "./Plan.jsx";
 import Control from "./Control.jsx";
 import Compara from "./Compara.jsx";
 import Buget from "./Buget.jsx";
+import Administrare from "./Administrare.jsx";
 import { handleAuthExpired, waitForServer, watchResume } from "./session.js";
 
 // [id, cale, text desktop, text telefon, iconiță, în meniu]
 const TABS = [["ov", "/", "Acasă", "Acasă", "home", 1], ["pl", "/plan", "Plan 20 ani", "Plan", "target", 1], ["ct", "/control", "Control", "Control", "shield", 1],
-  ["mo", "/luni", "Pe luni", "Luni", "cal", 1], ["cm", "/comparatie", "Repere", "Repere", "bars", 1], ["bu", "/buget", "Buget", "Buget", "wallet", 1], ["tr", "/tranzactii", "Tranzacții", "Tranz.", "list", 0]];
+  ["mo", "/luni", "Pe luni", "Luni", "cal", 1], ["cm", "/comparatie", "Repere", "Repere", "bars", 1], ["bu", "/buget", "Buget", "Buget", "wallet", 1], ["ad", "/administrare", "Administrare", "Admin", "gear", 1], ["tr", "/tranzactii", "Tranzacții", "Tranz.", "list", 0]];
 const OLD = { "/pozitii": "/", "/propuneri": "/control" }; // linkuri vechi
 const readUrl = () => {
   const path = OLD[location.pathname.replace(/\/+$/, "")] || location.pathname.replace(/\/+$/, "") || "/";
@@ -109,13 +110,14 @@ export default function App() {
       <Down />
       {busy && <div className="note busy"><i className="spin" /><span>{busy}</span></div>}
       {upErr && <div className="note">⚠️ <span>{upErr.error || "Încărcarea a eșuat"} ({Math.round((upErr.bytes || 0) / 1024)} KB{upErr.sections?.length ? "; secțiuni: " + upErr.sections.join(", ") : ""}{upErr.dataRows != null ? `; ${upErr.dataRows} rânduri` : ""}{upErr.columns?.length ? "; coloane: " + upErr.columns.join(" | ") : ""}{upErr.types?.length ? "; tipuri: " + upErr.types.join(", ") : ""}). Trebuie extrasul <b>Transaction History</b> din IBKR (Reports → Transaction History, CSV).</span></div>}
-      {empty && tab !== "bu" && <div className="card"><h2><span>Nu am încă date</span></h2><p className="hint">Încarcă extrasul din Interactive Brokers (Reports → Transaction History, CSV). Se salvează pe server, deci îl încarci o singură dată.</p><Upload text="Încarcă CSV-ul IBKR" /></div>}
+      {empty && tab !== "bu" && tab !== "ad" && <div className="card"><h2><span>Nu am încă date</span></h2><p className="hint">Încarcă extrasul din Interactive Brokers (Reports → Transaction History, CSV). Se salvează pe server, deci îl încarci o singură dată.</p><Upload text="Încarcă CSV-ul IBKR" /></div>}
         {tab === "ov" && <Prezentare D={D} pos={pos} S={S} P={P} setP={setP} go={go} liveTxt={liveTxt} stale={stale} />}
         {tab === "pl" && <Plan D={D} pos={pos} S={S} P={P} setP={setP} go={go} />}
         {tab === "ct" && <Control D={D} pos={pos} S={S} P={P} setP={setP} />}
         {tab === "mo" && <Luni D={D} H={D.H} />}
         {tab === "cm" && <Compara D={D} H={D.H} B={D.B} P={P} />}
-        {tab === "bu" && <Buget D={D} />}
+        {tab === "bu" && <Buget D={D} go={go} />}
+        {tab === "ad" && <Administrare D={D} Upload={Upload} />}
         {tab === "tr" && <Tranzactii D={D} sel={sel} go={go} />}
       {ver && <footer className="ver">Versiunea {ver}</footer>}
     </main></>);

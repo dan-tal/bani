@@ -35,7 +35,7 @@ export default function Plan({ D, pos, S, P, setP, go }) {
         <div className="lbl">{firstDep ? `Început: ${mlabel(firstDep.slice(0, 7))} · ` : ""}în {Y0 + years} (peste {ani(years)}), scenariul de bază</div>
         <div className="big">{fm(end.mid, 0)}{unit}</div>
         <div className="sub" style={{ marginTop: 0 }}>între <b>{fm(end.lo, 0)}</b> (pesimist) și <b>{fm(end.hi, 0)}</b> (optimist)</div>
-        {!p.real && <div className="sub" style={{ marginTop: 4 }}>Doar ca să ții pasul cu inflația de {fm(p.infl, 1)}%/an îți trebuie <b>{fm(end.inf, 0)} €</b>; peste inflație: <b className={end.mid >= end.inf ? "pos" : "neg"}>{end.mid >= end.inf ? "+" : "−"}{fm(Math.abs(end.mid - end.inf), 0)} €</b>.</div>}
+        {!p.real && <div className="sub" style={{ marginTop: 4 }}>Doar ca să ții pasul cu inflația de {fm(p.infl, 1)}%/an (pornind de azi, de la cei {fm(S.equity, 0)} € plus fiecare depunere viitoare) îți trebuie <b>{fm(end.inf, 0)} €</b>; peste inflație: <b className={end.mid >= end.inf ? "pos" : "neg"}>{end.mid >= end.inf ? "+" : "−"}{fm(Math.abs(end.mid - end.inf), 0)} €</b>.</div>}
         <div className="mini" style={{ marginTop: 14 }}>
           <div><span className="lbl">Depui total</span><b>{km(end.dep)} €</b></div>
           <div><span className="lbl">Câștig din randament</span><b className="pos">{km(end.mid - end.dep)} €</b></div>

@@ -103,6 +103,7 @@ export default function Compara({ D, H, B, P = {} }) {
           <span className={cl(endV(id) - M.cum.at(-1))}>{sg(endV(id) - M.cum.at(-1), 0)} € {id === "infl" ? "necesar ca să ții pasul" : "câștig"}</span>
           {id !== "port" && <span className={"vs " + cl(d)}>{d >= 0 ? "Ești peste cu " : "Ești sub cu "}{fm(Math.abs(d), 0)} €</span>}</div>; })}
       </div>
+      {M.Vb.infl && <p className="hint" style={{ marginTop: 10 }}>Cum se calculează „{NAME.infl}”: fiecare depunere a ta, în ziua în care ai făcut-o, crescută cu {M.infl?.custom ? `${fm(M.infl.rate, 1)}% pe an` : "scumpirea prețurilor din Moldova (BNS), corectată cu cursul EUR/MDL"} până azi. E suma de care aveai nevoie azi ca să cumperi cât cumpărai cu depunerile în ziua în care le-ai făcut.</p>}
       <ul className="ins" style={{ marginTop: 14 }}>{verdict.map(([t, x], i) => <li key={i}><i className={"gl " + t}>{t === "ok" ? "✓" : "!"}</i><span>{x}</span></li>)}</ul>
       {M.days < 365 && <div className="sub">Sub un an e puțin pentru concluzii definitive, dar direcția contează: dacă după 2–3 ani ești tot sub „doar VWCE”, renunță la acțiunile individuale.</div>}
       {M.missing.length > 0 && <div className="note" style={{ marginTop: 12 }}>⚠️ <span>Lipsește istoricul de preț pentru {M.missing.join(", ")}, așa că valoarea portofoliului e subestimată.</span></div>}

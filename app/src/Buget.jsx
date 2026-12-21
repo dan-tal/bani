@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useSynced } from "./ui.jsx";
-import { VALUTE, normalize, newId, makeConv, monthTotals, prevKey, nextKey, thisMonth } from "./budget.js";
+import { normalize, makeConv, monthTotals, prevKey, nextKey, thisMonth } from "./budget.js";
 
 const fm = (n, d = 0) => (n < 0 ? "−" : "") + Math.abs(n).toLocaleString("ro-RO", { minimumFractionDigits: d, maximumFractionDigits: d });
 const sg = (n, d = 0) => (n > 0 ? "+" : "") + fm(n, d);
@@ -14,7 +14,7 @@ const money = (v, c, d = 0) => (v == null ? "–" : `${fm(v, d)} ${SYM[c] || c}`
 const ls = (k, d) => { try { return JSON.parse(localStorage[k] || "null") ?? d; } catch { return d; } };
 const lsSet = (k, v) => { try { localStorage[k] = JSON.stringify(v); } catch {} };
 
-export default function Buget({ D }) {
+export default function Buget({ D, go }) {
   const [raw, saveRaw, failed] = useSynced("budget", "/api/budget", null);
   const B = useMemo(() => (raw ? normalize(raw) : null), [raw]);
   const save = (nb) => saveRaw({ ...nb, v: 2 });
@@ -99,7 +99,7 @@ export default function Buget({ D }) {
         </span>
         <span className="tabs">{["EUR", "MDL"].map((v) => <button key={v} className={view === v ? "on" : ""} onClick={() => save({ ...B, view: v })}>Totaluri în {v === "EUR" ? "€" : "lei"}</button>)}</span>
       </h2>
-      <p className="hint">Scrie pentru fiecare cont cât ai avut la <b>începutul lunii</b> (venitul inclus) și cât a rămas la <b>sfârșit</b>, în valuta contului. Se salvează singur.</p>
+      <p className="hint">Scrie pentru fiecare cont cât ai avut la <b>începutul lunii</b> (venitul inclus) și cât a rămas la <b>sfârșit</b>, în valuta contului. Se salvează singur. Conturile le adaugi și le schimbi în <a className="lnk" onClick={() => go?.("ad")}>Administrare</a>.</p>
 
       <div className="kpis">
         <div className="kpi"><span className="mu">Început de lună</span><b>{money(T.s, view)}</b><span className="mu">{money(T2.s, other)}</span></div>
@@ -114,9 +114,8 @@ export default function Buget({ D }) {
         {visible.map((a) => {
           const v = row[a.id] || {}, c = entryCur(a), d = has(v.s) && has(v.e) ? +v.e - +v.s : null;
           return <div className="mrow" key={a.id}>
-            <span className="mname2"><b>{a.name}</b>
-              <select value={c} onChange={(e) => setEntry(a.id, { c: e.target.value })} title="Valuta în care e scrisă suma în luna asta">{VALUTE.map((x) => <option key={x}>{x}</option>)}</select>
-              {c !== a.cur && <span className="mu" style={{ fontSize: 11 }}> (contul e acum în {a.cur})</span>}
+            <span className="mname2"><b>{a.name}</b><span className="badge core">{c}</span>
+              {c !== a.cur && <span className="mu" style={{ fontSize: 11 }}> (luna asta e scrisă în {c}; contul e acum în {a.cur})</span>}
             </span>
             <input type="number" inputMode="decimal" value={v.s ?? ""} placeholder={has(prev[a.id]?.e) ? String(prev[a.id].e) : ""} onChange={(e) => setEntry(a.id, { s: e.target.value })} aria-label={`${a.name} început`} />
             <input type="number" inputMode="decimal" value={v.e ?? ""} onChange={(e) => setEntry(a.id, { e: e.target.value })} aria-label={`${a.name} sfârșit`} />
@@ -133,8 +132,6 @@ export default function Buget({ D }) {
       </div>
     </div>
 
-    <Conturi B={B} save={save} />
-
     <div className="card"><h2><span>Pe luni</span></h2>
       <p className="hint">Totaluri în {view === "EUR" ? "euro" : "lei"}, fiecare lună cu cursul ei. Atinge o lună ca s-o deschizi.</p>
       <div className="tw"><table className="nosticky"><thead><tr><th>Luna</th><th>Început</th><th>Sfârșit</th><th>Diferență</th><th className="hm">Investit</th></tr></thead>
@@ -143,36 +140,4 @@ export default function Buget({ D }) {
           <td className={r.d == null ? "" : r.d >= 0 ? "pos" : "neg"}>{r.d == null ? "–" : sg(r.d)}</td><td className="hm">{r.i ? fm(r.i) : "–"}</td></tr>)}</tbody></table></div>
     </div>
   </>);
-}
-
-// administrarea conturilor: nume, valută, arhivare. Valuta nouă se aplică doar sumelor scrise de acum încolo.
-function Conturi({ B, save }) {
-  const [name, setName] = useState(""), [cur, setCur] = useState("MDL"), [showArch, setShowArch] = useState(false);
-  const used = (id) => Object.values(B.months).some((m) => m[id] && (has(m[id].s) || has(m[id].e)));
-  const upd = (id, patch) => save({ ...B, accounts: B.accounts.map((a) => (a.id === id ? { ...a, ...patch } : a)) });
-  const add = () => {
-    const n = name.trim(); if (!n) return;
-    if (B.accounts.some((a) => a.name.toLowerCase() === n.toLowerCase())) return alert("Există deja un cont cu numele ăsta.");
-    save({ ...B, accounts: [...B.accounts, { id: newId(), name: n, cur }] }); setName("");
-  };
-  const del = (a) => {
-    if (used(a.id)) return upd(a.id, { archived: true });
-    if (confirm(`Ștergi contul „${a.name}”?`)) save({ ...B, accounts: B.accounts.filter((x) => x.id !== a.id) });
-  };
-  const list = B.accounts.filter((a) => showArch || !a.archived), nArch = B.accounts.filter((a) => a.archived).length;
-
-  return <div className="card"><h2><span>Conturi</span>{nArch > 0 && <button className="ghost" onClick={() => setShowArch((x) => !x)}>{showArch ? "Ascunde arhivate" : `Arhivate (${nArch})`}</button>}</h2>
-    <p className="hint">Dă fiecărui cont numele lui real și valuta lui. Dacă schimbi valuta, lunile deja completate rămân în valuta în care le-ai scris; doar sumele noi folosesc valuta nouă. Un cont cu istoric se arhivează în loc să fie șters.</p>
-    <div className="list">{list.map((a) => <div className="accrow" key={a.id} style={{ opacity: a.archived ? 0.55 : 1 }}>
-      <input defaultValue={a.name} key={a.name} onBlur={(e) => { const n = e.target.value.trim(); if (n && n !== a.name && !B.accounts.some((x) => x.id !== a.id && x.name.toLowerCase() === n.toLowerCase())) upd(a.id, { name: n }); else e.target.value = a.name; }} aria-label="Numele contului" />
-      <select value={a.cur} onChange={(e) => upd(a.id, { cur: e.target.value })} aria-label="Valuta contului">{VALUTE.map((x) => <option key={x}>{x}</option>)}</select>
-      {a.archived ? <button className="ghost" onClick={() => upd(a.id, { archived: false })}>Reactivează</button>
-        : <button className="ghost" onClick={() => del(a)}>{used(a.id) ? "Arhivează" : "Șterge"}</button>}
-    </div>)}</div>
-    <div className="accrow" style={{ marginTop: 12 }}>
-      <input placeholder="Cont nou, ex. MAIB salariu" value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === "Enter" && add()} />
-      <select value={cur} onChange={(e) => setCur(e.target.value)}>{VALUTE.map((x) => <option key={x}>{x}</option>)}</select>
-      <button className="btn" onClick={add} disabled={!name.trim()}>Adaugă</button>
-    </div>
-  </div>;
 }

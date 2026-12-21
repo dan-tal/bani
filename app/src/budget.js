@@ -11,7 +11,7 @@
 // Versiunea 1 (veche): accounts = ["Card 1", ...], cur = { "Card 1": "EUR" }, months = { mk: { "Card 1": { s, e } } }.
 // normalize() o transformă fără să piardă nimic: id = numele vechi, iar fiecare valoare primește valuta contului de atunci.
 
-export const VALUTE = ["EUR", "MDL", "USD", "RON", "GBP", "CHF", "UAH"];
+export const VALUTE = ["EUR", "MDL"]; // doar euro și lei; conturile se administrează în pagina Administrare
 
 export function normalize(B) {
   if (!B || typeof B !== "object") return { v: 2, accounts: [], months: {}, rates: {}, view: "EUR" };
