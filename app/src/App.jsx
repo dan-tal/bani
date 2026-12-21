@@ -114,7 +114,7 @@ export default function App() {
         {tab === "pl" && <Plan D={D} pos={pos} S={S} P={P} setP={setP} go={go} />}
         {tab === "ct" && <Control D={D} pos={pos} S={S} P={P} setP={setP} />}
         {tab === "mo" && <Luni D={D} H={D.H} />}
-        {tab === "cm" && <Compara D={D} H={D.H} B={D.B} />}
+        {tab === "cm" && <Compara D={D} H={D.H} B={D.B} P={P} />}
         {tab === "bu" && <Buget D={D} />}
         {tab === "tr" && <Tranzactii D={D} sel={sel} go={go} />}
       {ver && <footer className="ver">Versiunea {ver}</footer>}

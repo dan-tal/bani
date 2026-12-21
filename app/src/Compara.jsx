@@ -1,12 +1,14 @@
 import React, { useMemo } from "react";
 import { xirr, ffill, stats, monthly } from "./calc.js";
 import { Chart, Legend, fm, sg, cl, mlabel, dlabel, dshort } from "./ui.jsx";
+import { planDefaults } from "./plan.js";
+import { locOf } from "./inflatie.js";
 
 const pc = (v, d = 1) => (v == null ? "–" : sg(v * 100, d) + "%");
 // culori pe entitate (fixe): portofoliul = slotul 1; inflația = referință neutră, punctată
 const COLOR = { port: "var(--s1)", world: "var(--s2)", sp500: "var(--s3)", ndx: "var(--s4)", infl: "var(--mu)" };
-const NAME = { port: "Portofoliul tău", world: "Doar VWCE", sp500: "S&P 500", ndx: "Nasdaq 100", infl: "Inflația Moldova" };
-const SHORT = { port: "Tu", world: "Doar VWCE", sp500: "S&P 500", ndx: "Nasdaq 100", infl: "Inflație MD" };
+const NAME_BASE = { port: "Portofoliul tău", world: "Doar VWCE", sp500: "S&P 500", ndx: "Nasdaq 100", infl: "Inflația Moldova" };
+const SHORT_BASE = { port: "Tu", world: "Doar VWCE", sp500: "S&P 500", ndx: "Nasdaq 100", infl: "Inflație MD" };
 const TABLE_ONLY = new Set(["ndx"]); // repere doar în tabel și verdict, nu în grafic sau carduri
 const days = (a, b) => (new Date(b) - new Date(a)) / 864e5;
 
@@ -24,8 +26,12 @@ export function cpiDaily(MD, grid) {
   });
 }
 
-export default function Compara({ D, H, B }) {
+export default function Compara({ D, H, B, P = {} }) {
   const start = D.flows[0]?.date;
+  // inflația de comparat = locul ales în Plan 20 ani: pentru Moldova datele lunare reale (BNS + curs EUR/MDL),
+  // pentru celelalte locuri procentul anual din plan, aplicat zi cu zi
+  const pl = planDefaults(D, P), loc = locOf(pl.loc), inflName = `Inflația ${loc.scurt}`, inflRate = +pl.infl;
+  const NAME = { ...NAME_BASE, infl: inflName }, SHORT = { ...SHORT_BASE, infl: loc.md ? "Inflație MD" : loc.custom ? "Inflație" : `Infl. ${loc.scurt}` };
 
   const M = useMemo(() => {
     if (!H || !B || !start) return null;
@@ -52,9 +58,14 @@ export default function Compara({ D, H, B }) {
       W[id] = p.map((x) => x / p[0]); Vb[id] = into(p);
     }
     // inflația din Moldova, exprimată în EUR: cât trebuia să valoreze fiecare depunere ca să cumperi în lei la fel ca în ziua depunerii
-    const I = cpiDaily(D.MD, grid), all = ["port", ...ids];
+    const I = loc.md ? cpiDaily(D.MD, grid) : null, all = ["port", ...ids];
     let infl = null;
-    if (I) {
+    if (!loc.md && Number.isFinite(inflRate)) {
+      // „prețul” în EUR al coșului de consum, crescut cu procentul anual ales
+      const p = grid.map((d) => Math.pow(1 + inflRate / 100, days(grid[0], d) / 365));
+      W.infl = p; Vb.infl = into(p); all.push("infl");
+      infl = { custom: true, rate: inflRate };
+    } else if (I) {
       const R = ffill(D.MD.fx || [], grid), r0 = R.find((x) => x != null) || 1, Rf = R.map((x) => x ?? r0); // curs EUR/MDL
       const p = I.map((x, i) => x / Rf[i]); // „prețul” în EUR al coșului de consum din Moldova
       W.infl = p.map((x) => x / p[0]); Vb.infl = into(p); all.push("infl");
@@ -66,7 +77,7 @@ export default function Compara({ D, H, B }) {
     for (const id of all) { st[id] = stats(W[id], grid); xi[id] = xirr(D.flows, Vb[id].at(-1), last); mo[id] = monthly(W[id], grid); }
     const mrows = mo.port.map((m, i) => { const r = { d: m.month }; for (const id of all) r[id] = (mo[id][i]?.r ?? 0) * 100; return r; });
     return { ids, all, grid, cum, Vb, st, xi, mrows, missing, last, infl, days: days(grid[0], last) };
-  }, [D, H, B, start]);
+  }, [D, H, B, start, loc.id, inflRate]);
 
   if (!start) return <div className="card">Nu există depuneri în CSV, nu am față de ce compara.</div>;
   if (!M) return <div className="card">Nu am istoricul reperelor (Yahoo Finance nu a răspuns la ultimul calcul). Apasă „Actualizează la zi”.</div>;
@@ -78,8 +89,8 @@ export default function Compara({ D, H, B }) {
       : <>Varianta <b>doar VWCE</b> ar fi avut cu <b>{fm(-vs("world"), 0)} € mai mult</b>. Acțiunile alese de tine au costat bani față de a nu face nimic în plus.</>],
     M.Vb.sp500 && [vs("sp500") >= 0 ? "ok" : "warn", <>Față de <b>S&P 500</b> (piața americană din care îți alegi acțiunile): {vs("sp500") >= 0 ? `peste cu ${fm(vs("sp500"), 0)} €` : `sub cu ${fm(-vs("sp500"), 0)} €`}.</>],
     M.Vb.ndx && [vs("ndx") >= 0 ? "ok" : "warn", <>Față de <b>Nasdaq 100</b> (ETF-ul SXRV, cu dividende), reperul pentru acțiuni tech ca GOOG, NFLX, INTC: {vs("ndx") >= 0 ? `peste cu ${fm(vs("ndx"), 0)} €` : <>sub cu <b>{fm(-vs("ndx"), 0)} €</b>. Un ETF pe Nasdaq ar fi bătut alegerile tale tech</>}.</>],
-    M.Vb.infl && [vs("infl") >= 0 ? "ok" : "warn", vs("infl") >= 0 ? <>Ești peste <b>inflația din Moldova</b> cu {fm(vs("infl"), 0)} €: banii tăi cumpără mai mult decât în ziua depunerii.</>
-      : <>Ești sub <b>inflația din Moldova</b> cu <b>{fm(-vs("infl"), 0)} €</b>: azi cumperi mai puțin cu banii ăștia decât în ziua în care i-ai depus.</>],
+    M.Vb.infl && [vs("infl") >= 0 ? "ok" : "warn", vs("infl") >= 0 ? <>Ești peste <b>{inflName.toLowerCase()}</b> cu {fm(vs("infl"), 0)} €: banii tăi cumpără mai mult decât în ziua depunerii.</>
+      : <>Ești sub <b>{inflName.toLowerCase()}</b> cu <b>{fm(-vs("infl"), 0)} €</b>: azi cumperi mai puțin cu banii ăștia decât în ziua în care i-ai depus.</>],
   ].filter(Boolean);
 
   return <>
@@ -109,14 +120,15 @@ export default function Compara({ D, H, B }) {
         <tr><td>Cea mai mare scădere</td>{M.all.map((id) => <td key={id} className={id === "infl" ? "" : "neg"}>{id === "infl" ? "–" : fm(M.st[id].mdd * 100, 1) + "%"}</td>)}</tr>
         <tr><td>Volatilitate</td>{M.all.map((id) => <td key={id}>{id === "infl" ? "–" : fm(M.st[id].vol * 100, 0) + "%"}</td>)}</tr>
       </tbody></table></div>
-      {M.infl && <p className="hint" style={{ marginTop: 10 }}>Inflația Moldova: {M.infl.y12 != null && <>ultimele 12 luni <b>{fm(M.infl.y12, 1)}%</b> în lei{M.infl.lastM && ` (până în ${mlabel(M.infl.lastM)})`}; </>}
+      {M.infl?.custom && <p className="hint" style={{ marginTop: 10 }}>{inflName}: presupunere de {fm(M.infl.rate, 1)}% pe an, aleasă în Plan 20 ani („Unde vei cheltui banii”). Schimb-o acolo ca să compari cu alt loc.</p>}
+      {M.infl && !M.infl.custom && <p className="hint" style={{ marginTop: 10 }}>Inflația Moldova: {M.infl.y12 != null && <>ultimele 12 luni <b>{fm(M.infl.y12, 1)}%</b> în lei{M.infl.lastM && ` (până în ${mlabel(M.infl.lastM)})`}; </>}
         în perioada ta prețurile în lei au urcat {fm(M.infl.lei, 1)}%, iar euro {M.infl.fxChg >= 0 ? "s-a scumpit" : "s-a ieftinit"} cu {fm(Math.abs(M.infl.fxChg), 1)}% față de leu. Sursa: {M.infl.src}.</p>}
       <details className="fold"><summary>Pe luni (%)</summary><div className="tw nosticky"><table><thead><tr><th>Luna</th>{M.all.map((id) => <th key={id}>{SHORT[id]}</th>)}</tr></thead>
         <tbody>{[...M.mrows].reverse().map((r) => <tr key={r.d}><td>{mlabel(r.d)}</td>{M.all.map((id) => <td key={id} className={cl(r[id])}>{sg(r[id], 1)}%</td>)}</tr>)}</tbody></table></div></details>
       <details className="fold"><summary>De ce aceste repere</summary><ul className="how">
         <li><b>Doar VWCE</b> e reperul principal: e alternativa reală pe care o ai deja. Dacă toate depunerile mergeau doar în VWCE, fără nicio alegere, cât aveai? Dacă ești sub, alegerea acțiunilor te-a costat.</li>
         <li><b>S&P 500</b> (cu dividende): toate acțiunile tale individuale sunt americane, deci ele trebuie să bată măcar piața americană.</li>
-        <li><b>Inflația Moldova</b>: cheltuiești în lei, deci întrebarea de bază e dacă banii tăi cumpără mai mult. Include și cursul EUR/MDL: dacă leul se depreciază, euro te protejează.</li>
+        <li><b>Inflația</b> locului ales în Plan 20 ani („Unde vei cheltui banii”): întrebarea de bază e dacă banii tăi cumpără mai mult acolo unde îi vei cheltui. Pentru Moldova se folosesc datele lunare reale și cursul EUR/MDL; pentru celelalte locuri, procentul anual din plan.</li>
         <li><b>Nasdaq 100</b> (ETF-ul SXRV în EUR, cu dividende) e doar în tabel: se suprapune mult cu S&P 500, dar e reperul cel mai dur pentru acțiunile tech pe care le alegi. Dacă nu-l bați, un ETF pe Nasdaq făcea treaba mai bine.</li>
         <li><b>Randamentul fără depuneri</b> (TWR) măsoară doar alegerile. Dacă e peste reper, dar câștigul în € e sub, diferența vine din cash ținut sau din momentul cumpărării.</li>
       </ul></details>

@@ -4,7 +4,7 @@ export const ETF = /VANG|VANECK|FTSE|MSCI|ISHARES|SPDR|XTRACKERS|AMUNDI|INVESCO|
 export const BROAD = /FTSE AW|ALL.?WORLD|TOTAL WORLD|ACWI|MSCI WORLD|CORE MSCI W|\bIMI\b|DEVELOPED WORLD|S&P ?500/i;
 export const CAP = 10; // % maxim dintr-o singură acțiune
 export const SCEN = [["lo", "Pesimist", 4], ["mid", "De bază", 7], ["hi", "Optimist", 9]]; // randament anual nominal, după costuri
-export const INFL = 3; // inflație anuală implicită pentru „în banii de azi” (pe averea în EUR)
+export const INFL = 8.9; // inflație implicită: Moldova măsurată în euro, media 2016–2025 (vezi inflatie.js)
 const sum = (a, f) => a.reduce((x, y) => x + f(y), 0);
 
 // lunile trecute de la prima depunere până la ultima dată din extras
@@ -16,7 +16,7 @@ export const monthsActive = (D) => {
 export function planDefaults(D, P = {}) {
   const m = monthsActive(D), avg = m ? D.deposits / m : 1000;
   const names = D.names || {}, syms = [...new Set(D.trades.map((t) => t.symbol))];
-  return { monthly: Math.max(100, Math.round(avg / 100) * 100), years: 20, growth: 2, target: 80, goal: 500000, real: false, infl: INFL, emergency: false,
+  return { monthly: Math.max(100, Math.round(avg / 100) * 100), years: 20, growth: 2, target: 80, goal: 500000, real: false, infl: INFL, loc: "md_eur", emergency: false,
     core: syms.filter((s) => BROAD.test(names[s] || "")), ...P };
 }
 

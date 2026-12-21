@@ -1,6 +1,7 @@
 import React, { useMemo } from "react";
 import { Chart, Legend, fm, sg, cl, km, mlabel, ani } from "./ui.jsx";
 import { CAP, SCEN, planDefaults, project, yearsTo, needMonthly, monthPlan } from "./plan.js";
+import { LOCURI, SURSA_INFL, locOf, variante } from "./inflatie.js";
 
 const Y0 = new Date().getFullYear();
 const Num = ({ label, v, set, step = 1, min = 0, max, suf }) => <label>{label}
@@ -16,20 +17,12 @@ export default function Plan({ D, pos, S, P, setP, go }) {
   const inf = useMemo(() => project({ ...o, real: false, rate: p.infl }), [S.equity, D.deposits, p.monthly, years, p.growth, p.infl]);
   const nom = useMemo(() => project({ ...o, real: false, rate: 7 }), [S.equity, D.deposits, p.monthly, years, p.growth]); // tabelul: mereu în euro nominali
   const end = { lo: sc.lo.at(-1).v, mid: sc.mid.at(-1).v, hi: sc.hi.at(-1).v, dep: sc.mid.at(-1).dep, inf: inf.at(-1).v };
-  // Planul e în EURO, deci inflația trebuie să fie tot „în euro”:
-  // - zona euro (~2%) dacă banii se vor cheltui în euro;
-  // - Moldova măsurată în euro = scumpirea în lei corectată cu mișcarea cursului: dacă leul slăbește, un euro cumpără
-  //   mai mulți lei și pierderea e mai mică; dacă leul se întărește (ca în 2026), pierderea în euro e chiar mai mare.
-  //   Ținta BNM (5%) și inflația în lei descriu prețurile în lei, nu puterea de cumpărare a unui euro în Moldova.
-  const mk = Object.keys(D.MD?.mom || {}).sort().slice(-12), md12 = mk.length === 12 ? +((mk.reduce((a, m) => (a * D.MD.mom[m]) / 100, 1) - 1) * 100).toFixed(1) : D.MD?.annual ? +(+D.MD.annual).toFixed(1) : null;
-  // cât s-a scumpit euro față de leu în aceleași 12 luni ca inflația (de la sfârșitul lunii dinaintea ferestrei la sfârșitul ultimei luni)
-  const fxp = D.MD?.fx || [], fxAt = (d) => [...fxp].reverse().find(([t]) => t <= d)?.[1];
-  const endOf = (m) => `${m}-31`, before = (m) => { let [y, mo] = m.split("-").map(Number); if (--mo < 1) { mo = 12; y--; } return `${y}-${String(mo).padStart(2, "0")}`; };
-  const fxE = mk.length === 12 ? fxAt(endOf(mk.at(-1))) : fxp.at(-1)?.[1], fxS = mk.length === 12 ? fxAt(endOf(before(mk[0]))) : null;
-  const fx12 = fxE && fxS ? fxE / fxS - 1 : null;
-  const mdEur = md12 != null && fx12 != null ? +(((1 + md12 / 100) / (1 + fx12) - 1) * 100).toFixed(1) : null;
-  const presets = [["Zona euro", 2], ...(mdEur != null ? [["Moldova, în euro (12 luni)", mdEur]] : []), ["Ținta BNM (în lei)", 5], ...(md12 ? [["Moldova în lei (12 luni)", md12]] : [])];
-  const leiInfl = (md12 != null && +p.infl === md12) || +p.infl === 5;
+  // inflația depinde de locul unde vei cheltui banii și de moneda lor (vezi inflatie.js)
+  const loc = locOf(p.loc), vars = variante(loc, D.MD);
+  const pickLoc = (id) => { const l = locOf(id); setP({ ...P, ...p, loc: id, ...(l.custom ? {} : { infl: l.avg10 }) }); };
+  // randamentul real = cât crește puterea de cumpărare: (1 + randament) / (1 + inflație) − 1
+  const endNom = nom.at(-1).v; // scenariul de bază în euro nominali (indiferent de bifa „în banii de azi”)
+  const realOf = (r, i) => ((1 + r / 100) / (1 + i / 100) - 1) * 100;
   const kEnd = Math.pow(1 + p.infl / 100, years); // cât valorează 1 € de azi peste `years` ani
   const lastMonthly = p.monthly * Math.pow(1 + p.growth / 100, years - 1);
   const goalIn = SCEN.map(([k, n, r]) => [n, yearsTo(p.goal, { ...o, rate: r })]), need = needMonthly(p.goal, { ...o, rate: 7 });
@@ -55,11 +48,13 @@ export default function Plan({ D, pos, S, P, setP, go }) {
         <Num label="Ani" v={p.years} set={up("years")} min={1} max={50} />
         <Num label="Mărești depunerea anual cu" v={p.growth} set={up("growth")} step={0.5} suf="%" />
         <Num label="Nucleu (ETF) țintă" v={p.target} set={up("target")} step={5} max={100} suf="%" />
+        <label>Unde vei cheltui banii
+          <select value={loc.id} onChange={(e) => pickLoc(e.target.value)}>{LOCURI.map((l) => <option key={l.id} value={l.id}>{l.nume}</option>)}</select></label>
         <Num label="Inflație pe an" v={p.infl} set={up("infl")} step={0.5} suf="%" />
         <label className="chk" style={{ gridColumn: "auto", alignSelf: "end", marginBottom: 8 }}><input type="checkbox" checked={p.real} onChange={(e) => up("real")(e.target.checked)} />Arată în banii de azi</label>
-        <div className="chips" style={{ gridColumn: "1/-1" }}>{presets.map(([n, v]) => <button key={n} className={"chip" + (+p.infl === v ? " on" : "")} style={{ "--c": "var(--s2)" }} onClick={() => up("infl")(v)}><i />{n} {fm(v, 1)}%</button>)}</div>
+        {vars.length > 0 && <div className="chips" style={{ gridColumn: "1/-1" }}>{vars.map(([n, v]) => <button key={n} className={"chip" + (+p.infl === v ? " on" : "")} style={{ "--c": "var(--s2)" }} onClick={() => up("infl")(v)}><i />{n} {fm(v, 1)}%</button>)}</div>}
+        <p className="hint" style={{ gridColumn: "1/-1", margin: 0 }}>{loc.cum}{loc.lei ? " ⚠️ Planul e în euro, așa că varianta „economiile în euro” e cea potrivită." : ""}{!loc.custom && vars.length && !vars.some(([, v]) => +p.infl === v) ? ` Acum folosești ${fm(p.infl, 1)}%, ales de tine.` : ""}</p>
         <p className="hint" style={{ gridColumn: "1/-1", margin: 0 }}>Depunerea crește de la {fm(p.monthly, 0)} € la ~{fm(lastMonthly, 0)} €/lună în {Y0 + years - 1}{p.growth > p.infl ? ` (mai repede decât inflația de ${fm(p.infl, 1)}%: presupui că venitul tău crește real în fiecare an)` : ""}.</p>
-        {leiInfl && <p className="hint warnc" style={{ gridColumn: "1/-1", margin: 0 }}>⚠️ {fm(p.infl, 1)}% descrie prețurile în lei, dar planul e în euro. Pentru euro contează cât se scumpesc lucrurile măsurat în euro: „Zona euro” dacă îi vei cheltui în euro{mdEur != null ? `, „Moldova, în euro” (${fm(mdEur, 1)}% în ultimele 12 luni) dacă îi vei cheltui aici` : ", sau inflația din Moldova corectată cu cursul EUR/MDL dacă îi vei cheltui aici"}.</p>}
       </div>
     </div>
 
@@ -78,6 +73,19 @@ export default function Plan({ D, pos, S, P, setP, go }) {
         <tbody>{marks.map((y) => { const v = nom[y].v, need = inf[y].v, d = v - need; return <tr key={y}><td>{Y0 + y} <span className="mu">· {ani(y)}</span></td>
           <td className="hm">{fm(nom[y].dep, 0)}</td><td>{fm(need, 0)}</td><td><b>{fm(v, 0)}</b></td>
           <td className={cl(d)}>{sg(d, 0)} <span className="mu">({sg((d / need) * 100, 0)}%)</span></td><td className="hm">{fm(v / Math.pow(1 + p.infl / 100, y), 0)}</td></tr>; })}</tbody></table></div>
+    </div>
+
+    <div className="card"><h2><span>De ce graficul arată mai puțin frumos după inflație</span></h2>
+      <p className="hint">Cifrele mari din plan sunt în euro din {Y0 + years}. Inflația nu „mănâncă” banii, dar face ca fiecare euro de atunci să cumpere mai puțin decât un euro de azi.</p>
+      <ol className="steps">
+        <li><b>Se adună în timp.</b> La {fm(p.infl, 1)}% pe an, prețurile cresc de <b>{fm(kEnd, 2)} ori</b> în {ani(years)}. Așa că {fm(endNom, 0)} € în {Y0 + years} cumpără cât <b>{fm(endNom / kEnd, 0)} € azi</b>.</li>
+        <li><b>Contează diferența, nu randamentul.</b> Puterea de cumpărare crește doar cu cât randamentul trece peste inflație: cu 7% pe an și inflație {fm(p.infl, 1)}%, câștigul real e <b className={cl(realOf(7, p.infl))}>{sg(realOf(7, p.infl), 1)}% pe an</b>, nu 7%.</li>
+        <li><b>Locul contează mult.</b> Moldova are prețuri care încă se apropie de cele din UE, deci se scumpește mai repede chiar măsurat în euro. Cu aceleași depuneri și același 7%, rezultatul în banii de azi:</li>
+      </ol>
+      <div className="tw nosticky" style={{ marginTop: 10 }}><table><thead><tr><th>Unde cheltui</th><th>Inflație (media 10 ani)</th><th>Câștig real pe an</th><th>{fm(endNom, 0)} € valorează azi</th></tr></thead>
+        <tbody>{LOCURI.filter((l) => !l.custom && !l.lei).map((l) => { const k = Math.pow(1 + l.avg10 / 100, years); return <tr key={l.id} className={l.id === loc.id ? "sel" : ""}>
+          <td>{l.scurt}</td><td>{fm(l.avg10, 1)}%</td><td className={cl(realOf(7, l.avg10))}>{sg(realOf(7, l.avg10), 1)}%</td><td><b>{fm(endNom / k, 0)} €</b></td></tr>; })}</tbody></table></div>
+      <p className="hint" style={{ marginTop: 10 }}>Cum să-l citești: graficul nominal arată câți euro vei avea; varianta „în banii de azi” arată cât vei putea cumpăra cu ei. Pentru decizii folosește-o pe a doua. Un an izolat (de exemplu 2022 în Moldova, +28,7%) spune puțin despre 20 de ani, de aceea varianta implicită e media pe 10 ani. Sursa: {SURSA_INFL}</p>
     </div>
 
     <div className="card"><h2><span>Ce faci la fiecare depunere</span></h2>
