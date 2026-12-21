@@ -1,0 +1,19 @@
+# dependențe și build
+node_modules/
+dist/
+
+# date personale (repo-ul e public)
+data/
+*.csv
+*.xlsx
+*.pdf
+
+# secrete
+.env
+.env.*
+!.env.example
+
+# altele
+.claude/
+*.log
+.DS_Store

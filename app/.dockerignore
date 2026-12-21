@@ -1,0 +1,10 @@
+node_modules
+dist
+data
+*.csv
+.git
+.gitignore
+Dockerfile
+.dockerignore
+docker-compose.yml
+deploy.sh

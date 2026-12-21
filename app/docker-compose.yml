@@ -1,0 +1,21 @@
+services:
+  bani:
+    image: dan4kl/bani:latest
+    container_name: bani
+    restart: unless-stopped
+    networks:
+      - proxy
+    volumes:
+      # CSV-ul IBKR (se salveaza cand apesi "Incarca CSV" in aplicatie) + buget.json; folderul trebuie sa fie scriibil de uid 1000 (user "node")
+      - ./data:/data
+    labels:
+      - "com.centurylinklabs.watchtower.enable=true"
+      - "traefik.enable=true"
+      # TODO: pune hostul real; aplicatia nu are autentificare si arata date financiare personale
+      - "traefik.http.routers.bani.rule=Host(`bani.casatd.org`)"
+      - "traefik.http.routers.bani.entrypoints=web"
+      - "traefik.http.services.bani.loadbalancer.server.port=8765"
+
+networks:
+  proxy:
+    external: true
