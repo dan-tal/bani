@@ -1,12 +1,15 @@
-:root{--glass:color-mix(in srgb,var(--bg) 62%,transparent);--glass-bd:color-mix(in srgb,#fff 10%,transparent);--glass-hl:rgba(255,255,255,.10);--s1:#338ced;--s2:#e76624;--s3:#00a888;--s4:#d28e05;--bg:#0b0f17;--bg2:#111827;--card:#131a26;--card2:#18212f;--tx:#eef2f7;--mu:#8a97ab;--bd:#222c3c;--ac:#6366f1;--ac2:#22d3ee;--gr:#34d399;--rd:#fb7185;--am:#f59e0b;--sh:0 8px 30px rgba(0,0,0,.35)}
-@media(prefers-color-scheme:light){:root{--glass:color-mix(in srgb,var(--bg) 62%,transparent);--glass-bd:color-mix(in srgb,#fff 10%,transparent);--glass-hl:rgba(255,255,255,.10);--s1:#257de0;--s2:#f47230;--s3:#00b894;--s4:#f2a600;--bg:#f3f5fa;--bg2:#fff;--card:#fff;--card2:#f6f8fc;--tx:#0f172a;--mu:#64748b;--bd:#e5e9f2;--sh:0 8px 30px rgba(30,41,90,.08);--glass-bd:color-mix(in srgb,#0f172a 9%,transparent);--glass-hl:rgba(255,255,255,.7)}}
+/* culorile sistemului Apple (iOS): întunecat = negru pur + suprafețe gri, luminos = gri deschis grupat + alb. Tema urmează telefonul. */
+:root{color-scheme:light dark;--glass:color-mix(in srgb,var(--bg) 60%,transparent);--glass-bd:rgba(255,255,255,.12);--glass-hl:rgba(255,255,255,.14);--glass-btn:rgba(120,120,128,.24);
+ --s1:#0a84ff;--s2:#ff9f0a;--s3:#63e6e2;--s4:#bf5af2;--bg:#000;--bg2:#1c1c1e;--card:#1c1c1e;--card2:#2c2c2e;--tx:#fff;--mu:#98989f;--bd:#38383a;
+ --ac:#0a84ff;--ac2:#64d2ff;--gr:#30d158;--rd:#ff453a;--am:#ff9f0a;--sh:none}
+@media(prefers-color-scheme:light){:root{--glass-bd:rgba(0,0,0,.08);--glass-hl:rgba(255,255,255,.8);--glass-btn:rgba(120,120,128,.14);
+ --s1:#007aff;--s2:#ff9500;--s3:#00b3a8;--s4:#af52de;--bg:#f2f2f7;--bg2:#fff;--card:#fff;--card2:#f2f2f7;--tx:#000;--mu:#8a8a8e;--bd:#e3e3e8;
+ --ac:#007aff;--ac2:#0a84ff;--gr:#1f9d48;--rd:#e5342a;--am:#d97a00;--sh:0 1px 2px rgba(0,0,0,.04)}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html{-webkit-text-size-adjust:100%}
 html{background:var(--bg)}
 body{margin:0;min-height:100vh;min-height:100dvh;font:14px/1.45 -apple-system,system-ui,Inter,ui-sans-serif,"Segoe UI",sans-serif;color:var(--tx);font-variant-numeric:tabular-nums;background:var(--bg)}
-/* fundalul colorat stă pe un strat fix: background-attachment:fixed nu merge pe iPhone */
-body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
- background:radial-gradient(900px 400px at 10% -10%,color-mix(in srgb,var(--ac) 22%,transparent),transparent),radial-gradient(700px 360px at 100% 0,color-mix(in srgb,var(--ac2) 14%,transparent),transparent)}
+
 button,label,summary,input,select{touch-action:manipulation}
 
 /* ---------- bara de sus + navigare ---------- */
@@ -15,7 +18,7 @@ button,label,summary,input,select{touch-action:manipulation}
 .top::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--glass);backdrop-filter:blur(22px) saturate(180%);-webkit-backdrop-filter:blur(22px) saturate(180%)}
 .top>div{max-width:1200px;margin:auto;display:flex;align-items:center;gap:16px;padding:12px max(24px,env(safe-area-inset-right)) 12px max(24px,env(safe-area-inset-left));flex-wrap:wrap}
 .top .adm{display:none}
-.logo{font-weight:700;font-size:16px;letter-spacing:-.01em;display:flex;align-items:center;gap:8px}.logo i{width:26px;height:26px;border-radius:8px;background:linear-gradient(135deg,var(--ac),var(--ac2))}
+.logo{font-weight:700;font-size:16px;letter-spacing:-.01em;display:flex;align-items:center;gap:8px}.logo i{width:26px;height:26px;border-radius:7px;background:linear-gradient(135deg,#5e5ce6,#32ade6)}
 .sp{flex:1}
 .ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .nav,.tabs{display:flex;gap:4px;background:var(--card);border:1px solid var(--bd);padding:4px;border-radius:12px}
@@ -28,7 +31,7 @@ button,label,summary,input,select{touch-action:manipulation}
 main{max-width:1200px;margin:auto;padding:24px;display:grid;gap:16px}
 main>*{min-width:0}
 .card{background:var(--card);border:1px solid var(--bd);border-radius:18px;padding:18px 20px;box-shadow:var(--sh)}
-.hero{display:grid;grid-template-columns:1.3fr 1fr;gap:20px;background:linear-gradient(135deg,color-mix(in srgb,var(--ac) 28%,var(--card)),var(--card) 60%);position:relative;overflow:hidden}
+.hero{display:grid;grid-template-columns:1.3fr 1fr;gap:20px;position:relative;overflow:hidden}
 .lbl{color:var(--mu);font-size:12px;font-weight:500;text-transform:uppercase;letter-spacing:.06em}
 .big{font-size:44px;font-weight:700;letter-spacing:-.03em;margin:4px 0 10px;line-height:1.1}
 .pill{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:999px;font-weight:600;font-size:14px}
@@ -36,7 +39,7 @@ main>*{min-width:0}
 .pos{color:var(--gr)}.neg{color:var(--rd)}
 .sub{color:var(--mu);margin-top:10px;font-size:13px}
 .mini{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;align-content:center}
-.mini div{background:color-mix(in srgb,var(--bg2) 55%,transparent);border:1px solid var(--bd);border-radius:14px;padding:12px 14px}
+.mini div{background:var(--card2);border:1px solid var(--bd);border-radius:14px;padding:12px 14px}
 .mini b{display:block;font-size:18px;margin-top:2px;letter-spacing:-.01em}
 h2{font-size:15px;margin:0 0 4px;font-weight:600;letter-spacing:-.01em;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
 .hint{color:var(--mu);font-size:12px;margin:0 0 12px;font-weight:400}
@@ -63,7 +66,7 @@ input:focus{outline:2px solid color-mix(in srgb,var(--ac) 60%,transparent);borde
 input[type=number]{width:96px;text-align:right}
 input[type=range]{width:100%;padding:0;accent-color:var(--ac);background:none;border:0}
 .search{width:200px}
-.btn,label.btn{display:inline-flex;align-items:center;gap:6px;background:linear-gradient(135deg,var(--ac),#8b5cf6);color:#fff;border:0;border-radius:10px;padding:8px 14px;cursor:pointer;font:inherit;font-weight:600}
+.btn,label.btn{display:inline-flex;align-items:center;gap:6px;background:var(--ac);color:#fff;border:0;border-radius:12px;padding:8px 16px;cursor:pointer;font:inherit;font-weight:600}
 .ghost{background:transparent;color:var(--mu);border:1px solid var(--bd);border-radius:9px;padding:4px 10px;cursor:pointer;font:inherit;font-size:12px;display:inline-flex;align-items:center;gap:6px}.ghost:hover{color:var(--tx)}
 .ctl{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
 .ctl label{display:grid;gap:6px;color:var(--mu);font-size:12px}.ctl label b{color:var(--tx)}.ctl input[type=number]{width:100%;text-align:left}
@@ -78,7 +81,7 @@ span.chip{cursor:default}
 .tip div{display:flex;justify-content:space-between;gap:16px}.tip>div>span{display:flex;align-items:center}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:12px}
 .kpi{display:flex;flex-direction:column;gap:3px;background:var(--card2);border:1px solid var(--bd);border-radius:14px;padding:12px 14px}
-.kpi.main{background:linear-gradient(135deg,color-mix(in srgb,var(--ac) 24%,var(--card2)),var(--card2))}
+.kpi.main{background:color-mix(in srgb,var(--ac) 14%,var(--card2))}
 .kpi b{font-size:22px;letter-spacing:-.02em}.kpi .mu{color:var(--mu);font-size:12px}.kpi .vs{font-weight:600;font-size:13px;margin-top:2px}
 .list{display:grid;gap:8px}
 .pc{background:var(--card2);border:1px solid var(--bd);border-radius:14px;padding:12px 14px;display:grid;gap:4px}
@@ -110,7 +113,7 @@ span.chip{cursor:default}
  /* backdrop-filter pe bara de sus ar face ca bara de jos (fixed) să se poziționeze față de ea, nu față de ecran */
  .top>div{padding:8px max(12px,env(safe-area-inset-right)) 8px max(12px,env(safe-area-inset-left));gap:8px;flex-wrap:nowrap}
  .top .adm{display:inline-flex}.nav .k-ad{display:none}
- .adm.on{color:var(--tx);border-color:color-mix(in srgb,var(--ac2) 55%,var(--bd))}
+ .top .adm.on{color:#fff;background:var(--ac)}
  .logo{font-size:15px}
  .top .btn .ic,.top .iconbtn .ic{display:block}.top .btn .t,.top .iconbtn .t{display:none}
  .top .btn,.top label.btn,.top .iconbtn{width:44px;height:44px;padding:0;justify-content:center;border-radius:14px}
@@ -121,7 +124,7 @@ span.chip{cursor:default}
   box-shadow:0 12px 32px rgba(0,0,0,.32),inset 0 1px 0 var(--glass-hl)}
  .nav button{flex:1;min-width:0;min-height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px 0;font-size:10.5px;font-weight:500;border-radius:22px;box-shadow:none!important;background:none!important;transition:background .2s,color .2s}
  .nav .ic,.nav .s{display:block}.nav .l{display:none}
- .nav button.on{color:var(--tx);background:color-mix(in srgb,var(--tx) 11%,transparent)!important}.nav button.on .ic{stroke:var(--ac2)}
+ .nav button.on{color:var(--tx);background:color-mix(in srgb,var(--tx) 11%,transparent)!important}.nav button.on{color:var(--ac)}.nav button.on .ic{stroke:var(--ac)}
  main{padding:12px max(10px,env(safe-area-inset-right)) calc(96px + env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));gap:12px}
  .card{padding:14px 12px;border-radius:16px}
  .big{font-size:34px}.hero{gap:14px}.mini{gap:8px}.mini div{padding:10px}.mini b{font-size:15px}
@@ -172,7 +175,7 @@ span.chip{cursor:default}
 .mu{color:var(--mu)}
 
 /* ---------- card „luna asta” + plan ---------- */
-.next{display:flex;flex-direction:column;gap:6px;justify-content:center;background:color-mix(in srgb,var(--bg2) 55%,transparent);border:1px solid var(--bd);border-radius:14px;padding:14px 16px;cursor:pointer}
+.next{display:flex;flex-direction:column;gap:6px;justify-content:center;background:var(--card2);border:1px solid var(--bd);border-radius:14px;padding:14px 16px;cursor:pointer}
 .next b{font-size:18px;letter-spacing:-.01em}.next .mu{font-size:13px}.next .go{color:var(--s1);font-weight:600;font-size:13px;margin-top:4px}
 .next:hover{border-color:color-mix(in srgb,var(--s1) 50%,var(--bd))}
 .plan .ctl{grid-template-columns:1fr 1fr;align-content:center;margin:0}
@@ -191,7 +194,7 @@ span.chip{cursor:default}
 .grade{font-size:56px}.grade.ok{color:var(--gr)}.grade.warn{color:var(--am)}.grade.bad{color:var(--rd)}
 .of{font-size:24px;color:var(--mu);margin-left:4px}
 .warnc{color:var(--am)}
-.rules{background:color-mix(in srgb,var(--bg2) 55%,transparent);border:1px solid var(--bd);border-radius:14px;padding:14px 16px}
+.rules{background:var(--card2);border:1px solid var(--bd);border-radius:14px;padding:14px 16px}
 .rules ol{margin:8px 0 0;padding-left:20px;display:grid;gap:6px;font-size:13.5px}
 .gl.bad{background:color-mix(in srgb,var(--rd) 18%,transparent);color:var(--rd)}
 .ctl.pre{grid-template-columns:repeat(auto-fit,minmax(160px,1fr))}
@@ -217,8 +220,8 @@ span.chip{cursor:default}
 .prop .amt .inp input{width:130px;font-size:18px;font-weight:700;text-align:right}
 .prop .small{font-size:12.5px;line-height:1.5}.prop a{color:var(--s1);cursor:pointer;font-weight:600}
 .orders{display:grid;gap:6px}
-.order{display:grid;grid-template-columns:44px auto 1fr auto;align-items:baseline;gap:8px;padding:10px 12px;border-radius:12px;background:var(--card2);border:1px solid var(--bd)}
-.order.core{border-color:color-mix(in srgb,var(--s1) 45%,var(--bd));background:color-mix(in srgb,var(--s1) 9%,var(--card2))}
+.order{display:grid;grid-template-columns:44px auto 1fr auto;align-items:baseline;gap:8px;padding:10px 12px;border-radius:12px;background:var(--card);border:1px solid var(--bd)}
+.order.core{border-color:color-mix(in srgb,var(--s1) 45%,var(--bd));background:color-mix(in srgb,var(--s1) 10%,var(--card))}
 .order .q{font-weight:700;color:var(--s1);font-size:17px}.order b{font-size:16px}.order .mu{font-size:12.5px}
 .order .sum{text-align:right}.order.rest{background:transparent;border-style:dashed}.order.rest b{font-size:14px}
 .nobuy{margin-top:6px;display:grid;gap:8px}.nobuy .ins li{font-size:13.5px}
@@ -279,3 +282,9 @@ span.chip{cursor:default}
 @media(prefers-reduced-transparency:reduce){.top::before{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}}
 @media(prefers-reduced-transparency:reduce) and (max-width:700px){.nav{background:var(--bg2);backdrop-filter:none;-webkit-backdrop-filter:none}}
 @media(hover:none){tbody tr:hover td{background:inherit}.ghost:hover{color:var(--mu)}}
+
+/* butoanele din bara de sus: cercuri de sticlă, ca în iOS 26 */
+.top .iconbtn{border:0;border-radius:999px;min-height:38px;padding:0 14px;font-size:13px;font-weight:600;color:var(--tx);
+ background:var(--glass-btn);box-shadow:inset 0 1px 0 var(--glass-hl);backdrop-filter:blur(12px) saturate(180%);-webkit-backdrop-filter:blur(12px) saturate(180%)}
+.top .iconbtn:hover{color:var(--tx)}.top .iconbtn:active{transform:scale(.94)}.top .iconbtn:disabled{opacity:.5}
+@media(max-width:1180px){.top .iconbtn{padding:0;min-height:0}}
