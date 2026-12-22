@@ -1,7 +1,8 @@
 // Modelul bugetului lunar (salvat pe server în data/buget.json).
 //
 // Versiunea 2:
-//   accounts: [{ id, name, cur, archived }]   — numele și valuta se schimbă liber; id-ul rămâne
+//   accounts: [{ id, name, cur, archived, debt }] — numele și valuta se schimbă liber; id-ul rămâne;
+//             debt = împrumut: sumele se scriu pozitive (cât mai ai de dat) și se scad din total
 //   months:   { "2026-12": { [id]: { e, c, s?, a? } } }
 //             e = cât a rămas la sfârșitul lunii, c = valuta în care s-a scris,
 //             s = început corectat de mână (altfel începutul = sfârșitul lunii trecute),
@@ -33,6 +34,8 @@ export function normalize(B) {
 export const newId = () => "a" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
 const has = (x) => x !== "" && x != null && Number.isFinite(+x);
+// valoarea cu semn: la o datorie, suma scrisă (cu sau fără minus) se scade din total
+export const signed = (acc, x) => (acc?.debt ? -Math.abs(+x) : +x);
 
 // conversie: valoare în valuta `c` → EUR → valuta de afișare `view`. rate(ccy, mk) = câți `ccy` pentru 1 EUR.
 export function makeConv(rate) {
@@ -64,9 +67,9 @@ export function monthTotals(B, mk, view, conv) {
     if (acc.archived && !hasE) continue; // cont închis: nu-l mai cerem
     const c = v?.c || acc.cur;
     let xs = null, xe = null, xa = 0;
-    if (st) { xs = conv(st.v, st.c, mk, view); if (xs == null) faraCurs.add(st.c); else { s += xs; sN++; } }
-    if (hasE) { xe = conv(+v.e, c, mk, view); if (xe == null) faraCurs.add(c); else { e += xe; eN++; } } else lipsa.push(acc.name);
-    if (hasA) { const x = conv(+v.a, c, mk, view); if (x == null) faraCurs.add(c); else { xa = x; a += x; aN++; } }
+    if (st) { xs = conv(signed(acc, st.v), st.c, mk, view); if (xs == null) faraCurs.add(st.c); else { s += xs; sN++; } }
+    if (hasE) { xe = conv(signed(acc, v.e), c, mk, view); if (xe == null) faraCurs.add(c); else { e += xe; eN++; } } else lipsa.push(acc.name);
+    if (hasA && !acc.debt) { const x = conv(+v.a, c, mk, view); if (x == null) faraCurs.add(c); else { xa = x; a += x; aN++; } }
     if (xs != null && xe != null) { out += xs + xa - xe; oN++; }
   }
   const gata = !lipsa.length;

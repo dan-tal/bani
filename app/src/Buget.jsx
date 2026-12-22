@@ -91,7 +91,7 @@ export default function Buget({ D, go }) {
         </span>
         <span className="tabs">{["EUR", "MDL"].map((v) => <button key={v} className={view === v ? "on" : ""} onClick={() => save({ ...B, view: v })}>{v === "EUR" ? "€" : "lei"}</button>)}</span>
       </h2>
-      <p className="hint">La sfârșitul lunii scrii pentru fiecare cont <b>cât a rămas</b>. Începutul îl iau din luna trecută (îl poți corecta), iar dacă ai primit bani în lună (salariu, cadou) îi scrii la „am primit bani”. Cheltuit = început + primit − rămas. Mutările între conturile tale nu le scrie, se anulează singure în total.</p>
+      <p className="hint">La sfârșitul lunii scrii pentru fiecare cont <b>cât a rămas</b> (la o datorie: cât mai ai de dat, fără minus; se scade din total). Începutul îl iau din luna trecută (îl poți corecta), iar dacă ai primit bani în lună (salariu, cadou) îi scrii la „am primit bani”. Cheltuit = început + primit − rămas. Mutările între conturile tale nu le scrie, se anulează singure în total.</p>
 
       <div className="kpis">
         <div className="kpi main"><span className="mu">Am la sfârșitul lunii</span><b>{T.e != null ? money(T.e, view) : "–"}</b>
@@ -109,16 +109,18 @@ export default function Buget({ D, go }) {
         {visible.map((a) => {
           const v = row[a.id] || {}, c = entryCur(a), sym = SYM[c] || c, st = startOf(B, mk, a.id);
           const stC = st ? (st.c === c ? st.v : conv(st.v, st.c, mk, c)) : null;
-          const add = has(v.a) ? +v.a : 0;
-          const out = stC != null && has(v.e) ? stC + add - +v.e : null;
-          const showS = open[a.id + ":s"] || (st?.manual && st.prev), showA = open[a.id + ":a"] || has(v.a);
+          const debt = !!a.debt, add = has(v.a) && !debt ? +v.a : 0;
+          const startAbs = stC != null ? Math.abs(stC) : null, endAbs = has(v.e) ? Math.abs(+v.e) : null;
+          // la datorie: cât s-a schimbat datoria (în minus = ai returnat); la bani: cheltuit = început + primit − rămas
+          const out = startAbs != null && endAbs != null ? (debt ? endAbs - startAbs : stC + add - +v.e) : null;
+          const showS = open[a.id + ":s"] || (st?.manual && st.prev), showA = !debt && (open[a.id + ":a"] || has(v.a));
           return <div className="mrow" key={a.id}>
-            <span className="mname2"><b>{a.name}</b><span className="badge core">{c}</span>
-              <small className="mu">{stC != null ? `la început ${fm(stC)} ${sym}` : "prima lună"}{st?.manual && st.prev ? " (corectat)" : ""}
+            <span className="mname2"><b>{a.name}</b><span className="badge core">{c}</span>{debt && <span className="badge sell">datorie</span>}
+              <small className="mu">{startAbs != null ? `${debt ? "datorai la început" : "la început"} ${fm(startAbs)} ${sym}` : "prima lună"}{st?.manual && st.prev ? " (corectat)" : ""}
                 {" · "}<a className="lnk" onClick={() => tog(a.id + ":s")}>{showS ? "gata" : "corectează"}</a>
-                {!showA && <>{" · "}<a className="lnk" onClick={() => tog(a.id + ":a")}>am primit bani</a></>}</small></span>
-            <span className="inp"><input type="number" inputMode="decimal" value={v.e ?? ""} placeholder={stC != null ? num(stC + add) : "0"} onChange={(e) => setField(a, "e", e.target.value)} aria-label={`${a.name}: cât a rămas la sfârșitul lunii`} /><i>{sym}</i></span>
-            <span className={out == null ? "mu" : out < 0 ? "pos" : ""}>{out == null ? "–" : out < 0 ? `+${fm(-out)} ${sym}` : `${fm(out)} ${sym}`}</span>
+                {!showA && !debt && <>{" · "}<a className="lnk" onClick={() => tog(a.id + ":a")}>am primit bani</a></>}</small></span>
+            <span className="inp"><input type="number" inputMode="decimal" value={v.e ?? ""} placeholder={startAbs != null ? num(debt ? startAbs : stC + add) : "0"} onChange={(e) => setField(a, "e", e.target.value)} aria-label={`${a.name}: ${debt ? "cât mai ai de dat" : "cât a rămas"} la sfârșitul lunii`} /><i>{sym}</i></span>
+            <span className={out == null ? "mu" : debt ? (out <= 0 ? "pos" : "neg") : out < 0 ? "pos" : ""}>{out == null ? "–" : debt ? (out === 0 ? "neschimbată" : out < 0 ? `returnat ${fm(-out)} ${sym}` : `+${fm(out)} ${sym} datorie`) : out < 0 ? `+${fm(-out)} ${sym}` : `${fm(out)} ${sym}`}</span>
             {(showS || showA) && <div className="mextra">
               {showS && <label>Început de lună<span className="inp"><input type="number" inputMode="decimal" value={v.s ?? ""} placeholder={st?.prev ? num(st.prev.v) : stC != null && !st?.manual ? num(stC) : "0"} onChange={(e) => setField(a, "s", e.target.value)} /><i>{sym}</i></span>
                 {st?.manual && st.prev ? <a className="lnk" onClick={() => setField(a, "s", "")}>ia din luna trecută ({fm(st.prev.v)})</a> : <span className="mu">gol = sfârșitul lunii trecute</span>}</label>}
