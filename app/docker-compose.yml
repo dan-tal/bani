@@ -1,17 +1,26 @@
+# Stack-ul de pe server (Dockhand): imaginea se construiește din acest repo, la fiecare commit nou pe main.
+# Datele personale (CSV IBKR, buget.json) stau doar pe server, în /docker/stacks/bani, și nu intră în imagine.
 services:
   bani:
-    image: dan4kl/bani:latest
+    build:
+      context: ..
+      dockerfile: app/Dockerfile
+    image: bani:local
+    pull_policy: build
     container_name: bani
     restart: unless-stopped
+    ports:
+      - "3333:8765"
     networks:
       - proxy
     volumes:
-      # CSV-ul IBKR (se salveaza cand apesi "Incarca CSV" in aplicatie) + buget.json; folderul trebuie sa fie scriibil de uid 1000 (user "node")
-      - ./data:/data
+      # CSV-ul IBKR (se salvează când apeși „Încarcă CSV” în Administrare) + buget.json; scriibil de uid 1000 (user „node”)
+      - /docker/stacks/bani/data:/data
+      - /docker/stacks/bani/csv:/csv:ro
     labels:
-      - "com.centurylinklabs.watchtower.enable=true"
+      # imaginea e locală: Watchtower n-are de unde s-o tragă, actualizarea vine din Dockhand
+      - "com.centurylinklabs.watchtower.enable=false"
       - "traefik.enable=true"
-      # TODO: pune hostul real; aplicatia nu are autentificare si arata date financiare personale
       - "traefik.http.routers.bani.rule=Host(`bani.casatd.org`)"
       - "traefik.http.routers.bani.entrypoints=web"
       - "traefik.http.services.bani.loadbalancer.server.port=8765"

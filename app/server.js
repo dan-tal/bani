@@ -159,7 +159,7 @@ app.post("/api/upload", express.raw({ type: "*/*", limit: "10mb" }), async (req,
 
 // verificare ușoară a sesiunii Cloudflare Access din aplicație (când revii în tab / în aplicația de pe telefon)
 app.get("/api/ping", (_, res) => res.json({ ok: true }));
-// versiunea: în imagine vine din APP_VERSION (pusă de deploy.sh), local din fișierul VERSION dacă există
+// versiunea: în imagine e în fișierul VERSION (numărul de commituri, scris de Dockerfile); APP_VERSION o poate forța
 const VERSION = process.env.APP_VERSION || (() => { try { return fs.readFileSync(path.join(here, "VERSION"), "utf8").trim(); } catch { return "dev"; } })();
 app.get("/api/version", (_, res) => res.json({ version: VERSION }));
 // verificare de sănătate (Docker HEALTHCHECK); /healthz nu e sub /api

@@ -1,0 +1,13 @@
+# contextul de build e rădăcina repo-ului; .git rămâne (din el se calculează versiunea, nu intră în imagine)
+**/node_modules
+**/dist
+**/data
+*.csv
+*.xlsx
+*.pdf
+.env
+.env.*
+.claude
+*.log
+.DS_Store
+app/VERSION
